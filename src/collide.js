@@ -19,9 +19,11 @@ function bodyInside(L, D) {
   const segs = P.length > 2 ? P.map((p, i) => [p, P[(i + 1) % P.length]]) : [[P[0], P[1]]];
   const feats = S.model.features.filter(f => f.link === L.id && S.featReg[f.id]).map(f => [f.op, S.featReg[f.id]]);
   const slots = S.model.slots.filter(s => s.link === L.id).map(s => ({ pts: s.ent ? slotPoly(s, D).pts : [toWorld(fD, { u: s.a.x, v: s.a.y }), toWorld(fD, { u: s.b.x, v: s.b.y })], r: s.w / 2 }));
+  const sp = toSketchSpace(L, D); // MP đã dời: hình CP vẫn ở khung phác thảo cố định (dframe)
   return p => {
     let v = bar && (segs.some(([a, b]) => segDist(p.x, p.y, a, b).d <= hw) || (P.length > 2 && inPoly(p.x, p.y, P)));
-    for (const [op, r] of feats) { const q = insideDesign(r, p); v = op === 'subtract' ? v && !q : op === 'intersect' ? v && q : v || q; }
+    const ps = feats.length ? sp(p) : p;
+    for (const [op, r] of feats) { const q = insideDesign(r, ps); v = op === 'subtract' ? v && !q : op === 'intersect' ? v && q : v || q; }
     if (v) for (const s of slots) if (polyNear(p.x, p.y, s.pts).d < s.r) return false;
     return v;
   };
@@ -32,7 +34,8 @@ function collShape(L, D) {
   let u0 = Infinity, v0 = Infinity, u1 = -Infinity, v1 = -Infinity;
   const ext = (p, r) => { const l = toLocal(fD, p); u0 = Math.min(u0, l.u - r); u1 = Math.max(u1, l.u + r); v0 = Math.min(v0, l.v - r); v1 = Math.max(v1, l.v + r); };
   if (L.kind !== 'body') L.joints.forEach(id => ext(D[id], hw));
-  for (const f of S.model.features) { const r = f.link === L.id && f.op === 'union' && S.featReg[f.id]; if (r) (r.kind === 'c' ? r.pts : r.outer).forEach(p => ext(p, 0)); }
+  const fs = fromSketchSpace(L, D);
+  for (const f of S.model.features) { const r = f.link === L.id && f.op === 'union' && S.featReg[f.id]; if (r) (r.kind === 'c' ? r.pts : r.outer).forEach(p => ext(fs(p), 0)); }
   if (!(u1 > u0)) return null;
   const h = Math.max(COLL_HMIN, Math.sqrt((u1 - u0 + 2) * (v1 - v0 + 2) / COLL_CELLS));
   u0 -= h; v0 -= h; const nx = Math.ceil((u1 - u0) / h) + 2, ny = Math.ceil((v1 - v0) / h) + 2;

@@ -1751,6 +1751,12 @@ SK.regions = (sk) => {
     o.push(at2(P, t1, last)); return o;
   }
   function at2(P, t, last) { const tt = t > last ? t - last : t; return at(P, Math.min(tt, last)); }
+  // cạnh TRÙNG (hai nét vẽ chồng lên nhau, vd. hai CP sát nhau mỗi cái tự vẽ cạnh chung): chỉ giữ một cạnh trong đồ thị,
+  // các nét trùng ghi vào alt — nếu không mặt giữa hai cạnh trùng có diện tích 0 làm hai CP sát nhau bị gộp thành một
+  const ekey = P => { const a = key(P[0]), b = key(P[P.length - 1]), m = key(at(P, (P.length - 1) / 2)); return (a < b ? a + '|' + b : b + '|' + a) + '|' + m; };
+  { const seen = new Map(); for (let i = edges.length - 1; i >= 0; i--) { const e = edges[i]; if (e.pts.length < 2) continue; const k = ekey(e.pts), o = seen.get(k);
+      if (o && o.ent !== e.ent) { o.alt = [...(o.alt || []), e.ent, ...(e.alt || [])]; edges.splice(i, 1); } else if (!o) seen.set(k, e); } }
+  const entPtIds = new Map(); for (const e of sk.ents) entPtIds.set(e.id, SK.entPts(e));
   // nửa cạnh
   const hes = [];
   for (const e of edges) {
@@ -1758,7 +1764,7 @@ SK.regions = (sk) => {
     const a = node(e.pts[0]), b = node(e.pts[e.pts.length - 1]);
     if (a === b && e.pts.length <= 2) continue;
     const ang = (P, i) => Math.atan2(P[i + 1].y - P[i].y, P[i + 1].x - P[i].x);
-    const h1 = { from: a, to: b, pts: e.pts, ent: e.ent }, h2 = { from: b, to: a, pts: e.pts.slice().reverse(), ent: e.ent };
+    const h1 = { from: a, to: b, pts: e.pts, ent: e.ent, alt: e.alt }, h2 = { from: b, to: a, pts: e.pts.slice().reverse(), ent: e.ent, alt: e.alt };
     h1.twin = h2; h2.twin = h1; h1.ang = ang(h1.pts, 0); h2.ang = ang(h2.pts, 0);
     a.out.push(h1); b.out.push(h2); hes.push(h1, h2);
   }
@@ -1768,12 +1774,23 @@ SK.regions = (sk) => {
     if (h.used) continue;
     const poly = [], ents = new Set(), nodesIn = new Set(); let cur = h, guard = 0;
     while (cur && !cur.used && guard++ < 10000) {
-      cur.used = true; ents.add(cur.ent); nodesIn.add(cur.from.k);
+      cur.used = true; ents.add(cur.alt ? cur : cur.ent); nodesIn.add(cur.from.k);
       for (let i = 0; i < cur.pts.length - 1; i++) poly.push(cur.pts[i]);
       const v = cur.to, outs = v.out, i = outs.indexOf(cur.twin);
       cur = outs[(i - 1 + outs.length) % outs.length];
     }
     if (cur === h) { const A = SK.polyArea(poly); if (A > 1e-6) faces.push({ outer: poly, ents, nodes: nodesIn, area: A }); }
+  }
+  // cạnh trùng: mỗi mặt lấy nét nối điểm (id) với các nét khác của chính mặt đó; hòa thì lấy nét chưa mặt nào dùng
+  const altUse = new Map();
+  for (const f of faces) {
+    const plain = [...f.ents].filter(x => typeof x === 'string'), ptsOf = new Set(plain.flatMap(id => entPtIds.get(id) || []));
+    const out = new Set(plain);
+    for (const x of f.ents) { if (typeof x === 'string') continue;
+      const cands = [x.ent, ...x.alt]; let best = null, bs = -1;
+      for (const id of cands) { const sc = (entPtIds.get(id) || []).filter(p => ptsOf.has(p)).length * 10 - (altUse.get(id) || 0); if (sc > bs) { bs = sc; best = id; } }
+      out.add(best); altUse.set(best, (altUse.get(best) || 0) + 1); }
+    f.ents = out;
   }
   for (const l of loops) { let P = l.pts; if (SK.polyArea(P) < 0) P = P.slice().reverse(); faces.push({ outer: P, ents: new Set([l.ent]), nodes: new Set(['loop:' + l.ent]), area: SK.polyArea(P), loop: true }); }
   // thành phần liên thông (để xác định lỗ)
@@ -1796,12 +1813,14 @@ SK.regions = (sk) => {
 SK.componentRegions = (sk) => {
   const ents = sk.ents.filter(e => !e.cs && e.type !== 'point'); if (!ents.length) return [];
   const parent = new Map(ents.map(e => [e.id, e.id])); const find = k => { while (parent.get(k) !== k) k = parent.get(k); return k; };
-  const uni = (a, b) => { if (!parent.has(a) || !parent.has(b)) return; a = find(a); b = find(b); if (a !== b) parent.set(a, b); };
+  const own = new Map(ents.map(e => [e.id, e.owner || null]));
+  // nét thuộc khâu/MP khác nhau không bao giờ chung một vùng (hình MP là vật rắn riêng, dù đầu mút trùng vị trí với hình khác)
+  const uni = (a, b) => { if (!parent.has(a) || !parent.has(b) || own.get(a) !== own.get(b)) return; a = find(a); b = find(b); if (a !== b) parent.set(a, b); };
   const byPt = new Map(); for (const e of ents) for (const id of SK.entPts(e)) { if (e.type !== 'line' && e.type !== 'spline' && id === e.c) continue; if (!byPt.has(id)) byPt.set(id, []); byPt.get(id).push(e.id); }
-  for (const list of byPt.values()) for (let i = 1; i < list.length; i++) uni(list[0], list[i]);
+  for (const list of byPt.values()) for (let i = 1; i < list.length; i++) for (let j = 0; j < i; j++) if (own.get(list[j]) === own.get(list[i])) { uni(list[j], list[i]); break; }
   // đầu mút TRÙNG VỊ TRÍ nhưng khác điểm (vd. nét lật / dán riêng từng cái) vẫn nối nhau — nếu không đường bao bị coi là hở, mất vùng kín
   const pmap = SK.ptMap(sk), byPos = new Map();
-  for (const [id, list] of byPt) { const q = pmap.get(id); if (!q) continue; const k = Math.round(q.x * 1e4) + ':' + Math.round(q.y * 1e4); if (byPos.has(k)) uni(byPos.get(k), list[0]); else byPos.set(k, list[0]); }
+  for (const [id, list] of byPt) { const q = pmap.get(id); if (!q) continue; const k = Math.round(q.x * 1e4) + ':' + Math.round(q.y * 1e4) + '@' + (own.get(list[0]) || ''); if (byPos.has(k)) uni(byPos.get(k), list[0]); else byPos.set(k, list[0]); }
   for (const c of sk.cons) {
     if ((c.type === 'onc' || c.type === 'mid') && c.e1) for (const e of byPt.get(c.p) || []) uni(e, c.e1);
     if (c.type === 'coinc') { const a = byPt.get(c.p) || [], b = byPt.get(c.q) || []; if (a[0] && b[0]) uni(a[0], b[0]); }
@@ -2443,7 +2462,7 @@ function slotPoly(sl, pos = S.pos) {
   const s = SK.sample(e, SK.ptMap(sk)), L = e.owner && getL(e.owner), pts = s.pts.map(p => ({ x: p.x, y: p.y }));
   if (s.closed && pts.length > 2 && Math.hypot(pts[0].x - pts[pts.length - 1].x, pts[0].y - pts[pts.length - 1].y) > 1e-9) pts.push({ ...pts[0] });
   if (!L || L.joints.length < 2) return { pts, closed: s.closed };
-  const fD = frameOf(L, designMap(S.model)), fN = frameOf(L, pos); if (!fD || !fN) return { pts, closed: s.closed };
+  const fD = skFrame(L, designMap(S.model)), fN = frameOf(L, pos); if (!fD || !fN) return { pts, closed: s.closed };
   return { pts: pts.map(p => toWorld(fN, toLocal(fD, p))), closed: s.closed };
 }
 // điểm gần nhất trên đường gấp khúc
@@ -3167,6 +3186,11 @@ const sketchVisible = () => S.opt.sketch || isSkTool(S.tool) || S.tool === 'path
 
 function skOwnerMap() { const m = new Map(); for (const e of SKM().ents) if (e.owner) for (const id of SK.entPts(e)) if (!m.has(id)) m.set(id, e.owner); S.skPtOwner = m; }
 function bodyDFrame(L, D) { if (!L.dframe) L.dframe = frameOf(L, D || designMap(S.model)); return L.dframe; } // khung thiết kế cố định của MP (lưu trong khâu, không theo dời)
+// khung mà phác thảo của khâu được vẽ trong đó (tọa độ thế giới ở tư thế thiết kế): MP → dframe cố định, khâu khác → khung khớp
+function skFrame(L, D) { return isBody(L) ? bodyDFrame(L, D) : frameOf(L, D || designMap(S.model)); }
+// điểm thế giới ở tư thế thiết kế (khung khớp D) → tọa độ phác thảo của khâu; MP đã dời thì khác nhau
+function toSketchSpace(L, D) { const fJ = frameOf(L, D), fS = skFrame(L, D); if (!fJ || !fS || frameDiff(fJ, fS) < 1e-12) return p => p; return p => toWorld(fS, toLocal(fJ, p)); }
+function fromSketchSpace(L, D) { const fJ = frameOf(L, D), fS = skFrame(L, D); if (!fJ || !fS || frameDiff(fJ, fS) < 1e-12) return p => p; return p => toWorld(fJ, toLocal(fS, p)); }
 function frameDiff(a, b) { return Math.abs(a.ox - b.ox) + Math.abs(a.oy - b.oy) + Math.abs(a.ex - b.ex) + Math.abs(a.ey - b.ey); }
 function skCtx() {
   const D = designMap(S.model), frames = {};
@@ -3190,7 +3214,7 @@ function syncOwnedSketch() {
 function ptOwnerNow(sk, pid) { for (const e of sk.ents) if (e.owner && SK.entPts(e).includes(pid)) return e.owner; return null; }
 function reownEnt(e, nw, done = new Set()) {
   const old = e.owner || null; if (old === nw) return;
-  const D = designMap(S.model), fo = old ? (S.skFrames[old] || null) : null, L = nw && getL(nw), fn = L ? frameOf(L, D) : null;
+  const D = designMap(S.model), fo = old ? (S.skFrames[old] || null) : null, L = nw && getL(nw), fn = L ? skFrame(L, D) : null; // MP: khung phác thảo cố định (dframe), không phải khung khớp đã dời
   const ango = fo ? Math.atan2(fo.ey, fo.ex) : 0, angn = fn ? Math.atan2(fn.ey, fn.ex) : 0;
   const pts = new Set(SK.entPts(e)), sk = SKM();
   for (const c of sk.cons) {
@@ -3199,7 +3223,7 @@ function reownEnt(e, nw, done = new Set()) {
       done.add(c.p); const po = ptOwnerNow(sk, c.p);
       if (po !== nw) { const fp = po ? (S.skFrames[po] || null) : null; const w = fp ? toWorld(fp, { u: c.x, v: c.y }) : { x: c.x, y: c.y }; if (fn) { const l = toLocal(fn, w); c.x = l.u; c.y = l.v; } else { c.x = w.x; c.y = w.y; } } }
   }
-  e.owner = nw; if (nw && fn) { S.skFrames[nw] = fn; if (isBody(L)) L.dframe = fn; }
+  e.owner = nw; if (nw && fn) S.skFrames[nw] = fn;
 }
 function solveSketch(opts = {}) {
   const sk = SKM(); skOwnerMap();
@@ -4450,7 +4474,7 @@ function linkAng(lid, P) { const L = getL(lid); if (!L) return 0; const a = P[L.
 function edgeLocal(e, lid) { // tọa độ cạnh thiết kế trong hệ khâu (hoặc thế giới nếu nền)
   const pm = SK.ptMap(SKM()), a = pm.get(e.a), b = pm.get(e.b);
   if (!lid) return { ea: { x: a.x, y: a.y }, eb: { x: b.x, y: b.y } };
-  const D = designMap(S.model), f = frameOf(getL(lid), D), la = toLocal(f, a), lb = toLocal(f, b);
+  const D = designMap(S.model), f = skFrame(getL(lid), D), la = toLocal(f, a), lb = toLocal(f, b); // cạnh phác thảo nằm ở khung phác thảo (MP: dframe)
   return { ea: { x: la.u, y: la.v }, eb: { x: lb.u, y: lb.v } };
 }
 function mateNeed(type, n) { return T('mn_' + type + (n ? '2' : '1')); }
@@ -4757,9 +4781,11 @@ function bodyInside(L, D) {
   const segs = P.length > 2 ? P.map((p, i) => [p, P[(i + 1) % P.length]]) : [[P[0], P[1]]];
   const feats = S.model.features.filter(f => f.link === L.id && S.featReg[f.id]).map(f => [f.op, S.featReg[f.id]]);
   const slots = S.model.slots.filter(s => s.link === L.id).map(s => ({ pts: s.ent ? slotPoly(s, D).pts : [toWorld(fD, { u: s.a.x, v: s.a.y }), toWorld(fD, { u: s.b.x, v: s.b.y })], r: s.w / 2 }));
+  const sp = toSketchSpace(L, D); // MP đã dời: hình CP vẫn ở khung phác thảo cố định (dframe)
   return p => {
     let v = bar && (segs.some(([a, b]) => segDist(p.x, p.y, a, b).d <= hw) || (P.length > 2 && inPoly(p.x, p.y, P)));
-    for (const [op, r] of feats) { const q = insideDesign(r, p); v = op === 'subtract' ? v && !q : op === 'intersect' ? v && q : v || q; }
+    const ps = feats.length ? sp(p) : p;
+    for (const [op, r] of feats) { const q = insideDesign(r, ps); v = op === 'subtract' ? v && !q : op === 'intersect' ? v && q : v || q; }
     if (v) for (const s of slots) if (polyNear(p.x, p.y, s.pts).d < s.r) return false;
     return v;
   };
@@ -4770,7 +4796,8 @@ function collShape(L, D) {
   let u0 = Infinity, v0 = Infinity, u1 = -Infinity, v1 = -Infinity;
   const ext = (p, r) => { const l = toLocal(fD, p); u0 = Math.min(u0, l.u - r); u1 = Math.max(u1, l.u + r); v0 = Math.min(v0, l.v - r); v1 = Math.max(v1, l.v + r); };
   if (L.kind !== 'body') L.joints.forEach(id => ext(D[id], hw));
-  for (const f of S.model.features) { const r = f.link === L.id && f.op === 'union' && S.featReg[f.id]; if (r) (r.kind === 'c' ? r.pts : r.outer).forEach(p => ext(p, 0)); }
+  const fs = fromSketchSpace(L, D);
+  for (const f of S.model.features) { const r = f.link === L.id && f.op === 'union' && S.featReg[f.id]; if (r) (r.kind === 'c' ? r.pts : r.outer).forEach(p => ext(fs(p), 0)); }
   if (!(u1 > u0)) return null;
   const h = Math.max(COLL_HMIN, Math.sqrt((u1 - u0 + 2) * (v1 - v0 + 2) / COLL_CELLS));
   u0 -= h; v0 -= h; const nx = Math.ceil((u1 - u0) / h) + 2, ny = Math.ceil((v1 - v0) / h) + 2;
@@ -5990,7 +6017,7 @@ function feaModel(L) {
 }
 // cạnh ngàm của part: mate cố định chọn theo cạnh (m.ent) → đường gấp khúc hệ cục bộ thiết kế
 function feaEdges(L, D) {
-  const fD = frameOf(L, D), sk = S.model.sketch, pm = SK.ptMap(sk), out = [];
+  const fD = skFrame(L, D), sk = S.model.sketch, pm = SK.ptMap(sk), out = []; // cạnh phác thảo: khung phác thảo (MP: dframe)
   for (const m of S.model.mates || []) {
     if (m.type !== 'fix' || m.a !== L.id || !m.ent) continue; const e = sk.ents.find(q => q.id === m.ent); if (!e) continue;
     out.push({ id: m.id, ent: m.ent, pts: SK.sample(e, pm).pts.map(p => toLocal(fD, p)) });

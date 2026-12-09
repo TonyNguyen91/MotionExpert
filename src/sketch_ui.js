@@ -9,6 +9,11 @@ const sketchVisible = () => S.opt.sketch || isSkTool(S.tool) || S.tool === 'path
 
 function skOwnerMap() { const m = new Map(); for (const e of SKM().ents) if (e.owner) for (const id of SK.entPts(e)) if (!m.has(id)) m.set(id, e.owner); S.skPtOwner = m; }
 function bodyDFrame(L, D) { if (!L.dframe) L.dframe = frameOf(L, D || designMap(S.model)); return L.dframe; } // khung thiết kế cố định của MP (lưu trong khâu, không theo dời)
+// khung mà phác thảo của khâu được vẽ trong đó (tọa độ thế giới ở tư thế thiết kế): MP → dframe cố định, khâu khác → khung khớp
+function skFrame(L, D) { return isBody(L) ? bodyDFrame(L, D) : frameOf(L, D || designMap(S.model)); }
+// điểm thế giới ở tư thế thiết kế (khung khớp D) → tọa độ phác thảo của khâu; MP đã dời thì khác nhau
+function toSketchSpace(L, D) { const fJ = frameOf(L, D), fS = skFrame(L, D); if (!fJ || !fS || frameDiff(fJ, fS) < 1e-12) return p => p; return p => toWorld(fS, toLocal(fJ, p)); }
+function fromSketchSpace(L, D) { const fJ = frameOf(L, D), fS = skFrame(L, D); if (!fJ || !fS || frameDiff(fJ, fS) < 1e-12) return p => p; return p => toWorld(fJ, toLocal(fS, p)); }
 function frameDiff(a, b) { return Math.abs(a.ox - b.ox) + Math.abs(a.oy - b.oy) + Math.abs(a.ex - b.ex) + Math.abs(a.ey - b.ey); }
 function skCtx() {
   const D = designMap(S.model), frames = {};
@@ -32,7 +37,7 @@ function syncOwnedSketch() {
 function ptOwnerNow(sk, pid) { for (const e of sk.ents) if (e.owner && SK.entPts(e).includes(pid)) return e.owner; return null; }
 function reownEnt(e, nw, done = new Set()) {
   const old = e.owner || null; if (old === nw) return;
-  const D = designMap(S.model), fo = old ? (S.skFrames[old] || null) : null, L = nw && getL(nw), fn = L ? frameOf(L, D) : null;
+  const D = designMap(S.model), fo = old ? (S.skFrames[old] || null) : null, L = nw && getL(nw), fn = L ? skFrame(L, D) : null; // MP: khung phác thảo cố định (dframe), không phải khung khớp đã dời
   const ango = fo ? Math.atan2(fo.ey, fo.ex) : 0, angn = fn ? Math.atan2(fn.ey, fn.ex) : 0;
   const pts = new Set(SK.entPts(e)), sk = SKM();
   for (const c of sk.cons) {
@@ -41,7 +46,7 @@ function reownEnt(e, nw, done = new Set()) {
       done.add(c.p); const po = ptOwnerNow(sk, c.p);
       if (po !== nw) { const fp = po ? (S.skFrames[po] || null) : null; const w = fp ? toWorld(fp, { u: c.x, v: c.y }) : { x: c.x, y: c.y }; if (fn) { const l = toLocal(fn, w); c.x = l.u; c.y = l.v; } else { c.x = w.x; c.y = w.y; } } }
   }
-  e.owner = nw; if (nw && fn) { S.skFrames[nw] = fn; if (isBody(L)) L.dframe = fn; }
+  e.owner = nw; if (nw && fn) S.skFrames[nw] = fn;
 }
 function solveSketch(opts = {}) {
   const sk = SKM(); skOwnerMap();

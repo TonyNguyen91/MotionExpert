@@ -62,7 +62,7 @@ function slotPoly(sl, pos = S.pos) {
   const s = SK.sample(e, SK.ptMap(sk)), L = e.owner && getL(e.owner), pts = s.pts.map(p => ({ x: p.x, y: p.y }));
   if (s.closed && pts.length > 2 && Math.hypot(pts[0].x - pts[pts.length - 1].x, pts[0].y - pts[pts.length - 1].y) > 1e-9) pts.push({ ...pts[0] });
   if (!L || L.joints.length < 2) return { pts, closed: s.closed };
-  const fD = frameOf(L, designMap(S.model)), fN = frameOf(L, pos); if (!fD || !fN) return { pts, closed: s.closed };
+  const fD = skFrame(L, designMap(S.model)), fN = frameOf(L, pos); if (!fD || !fN) return { pts, closed: s.closed };
   return { pts: pts.map(p => toWorld(fN, toLocal(fD, p))), closed: s.closed };
 }
 // điểm gần nhất trên đường gấp khúc

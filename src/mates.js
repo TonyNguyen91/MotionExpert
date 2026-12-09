@@ -196,7 +196,7 @@ function linkAng(lid, P) { const L = getL(lid); if (!L) return 0; const a = P[L.
 function edgeLocal(e, lid) { // tọa độ cạnh thiết kế trong hệ khâu (hoặc thế giới nếu nền)
   const pm = SK.ptMap(SKM()), a = pm.get(e.a), b = pm.get(e.b);
   if (!lid) return { ea: { x: a.x, y: a.y }, eb: { x: b.x, y: b.y } };
-  const D = designMap(S.model), f = frameOf(getL(lid), D), la = toLocal(f, a), lb = toLocal(f, b);
+  const D = designMap(S.model), f = skFrame(getL(lid), D), la = toLocal(f, a), lb = toLocal(f, b); // cạnh phác thảo nằm ở khung phác thảo (MP: dframe)
   return { ea: { x: la.u, y: la.v }, eb: { x: lb.u, y: lb.v } };
 }
 function mateNeed(type, n) { return T('mn_' + type + (n ? '2' : '1')); }

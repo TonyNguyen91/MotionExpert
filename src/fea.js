@@ -84,7 +84,7 @@ function feaModel(L) {
 }
 // cạnh ngàm của part: mate cố định chọn theo cạnh (m.ent) → đường gấp khúc hệ cục bộ thiết kế
 function feaEdges(L, D) {
-  const fD = frameOf(L, D), sk = S.model.sketch, pm = SK.ptMap(sk), out = [];
+  const fD = skFrame(L, D), sk = S.model.sketch, pm = SK.ptMap(sk), out = []; // cạnh phác thảo: khung phác thảo (MP: dframe)
   for (const m of S.model.mates || []) {
     if (m.type !== 'fix' || m.a !== L.id || !m.ent) continue; const e = sk.ents.find(q => q.id === m.ent); if (!e) continue;
     out.push({ id: m.id, ent: m.ent, pts: SK.sample(e, pm).pts.map(p => toLocal(fD, p)) });

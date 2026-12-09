@@ -269,6 +269,12 @@ SK.regions = (sk) => {
     o.push(at2(P, t1, last)); return o;
   }
   function at2(P, t, last) { const tt = t > last ? t - last : t; return at(P, Math.min(tt, last)); }
+  // cạnh TRÙNG (hai nét vẽ chồng lên nhau, vd. hai CP sát nhau mỗi cái tự vẽ cạnh chung): chỉ giữ một cạnh trong đồ thị,
+  // các nét trùng ghi vào alt — nếu không mặt giữa hai cạnh trùng có diện tích 0 làm hai CP sát nhau bị gộp thành một
+  const ekey = P => { const a = key(P[0]), b = key(P[P.length - 1]), m = key(at(P, (P.length - 1) / 2)); return (a < b ? a + '|' + b : b + '|' + a) + '|' + m; };
+  { const seen = new Map(); for (let i = edges.length - 1; i >= 0; i--) { const e = edges[i]; if (e.pts.length < 2) continue; const k = ekey(e.pts), o = seen.get(k);
+      if (o && o.ent !== e.ent) { o.alt = [...(o.alt || []), e.ent, ...(e.alt || [])]; edges.splice(i, 1); } else if (!o) seen.set(k, e); } }
+  const entPtIds = new Map(); for (const e of sk.ents) entPtIds.set(e.id, SK.entPts(e));
   // nửa cạnh
   const hes = [];
   for (const e of edges) {
@@ -276,7 +282,7 @@ SK.regions = (sk) => {
     const a = node(e.pts[0]), b = node(e.pts[e.pts.length - 1]);
     if (a === b && e.pts.length <= 2) continue;
     const ang = (P, i) => Math.atan2(P[i + 1].y - P[i].y, P[i + 1].x - P[i].x);
-    const h1 = { from: a, to: b, pts: e.pts, ent: e.ent }, h2 = { from: b, to: a, pts: e.pts.slice().reverse(), ent: e.ent };
+    const h1 = { from: a, to: b, pts: e.pts, ent: e.ent, alt: e.alt }, h2 = { from: b, to: a, pts: e.pts.slice().reverse(), ent: e.ent, alt: e.alt };
     h1.twin = h2; h2.twin = h1; h1.ang = ang(h1.pts, 0); h2.ang = ang(h2.pts, 0);
     a.out.push(h1); b.out.push(h2); hes.push(h1, h2);
   }
@@ -286,12 +292,23 @@ SK.regions = (sk) => {
     if (h.used) continue;
     const poly = [], ents = new Set(), nodesIn = new Set(); let cur = h, guard = 0;
     while (cur && !cur.used && guard++ < 10000) {
-      cur.used = true; ents.add(cur.ent); nodesIn.add(cur.from.k);
+      cur.used = true; ents.add(cur.alt ? cur : cur.ent); nodesIn.add(cur.from.k);
       for (let i = 0; i < cur.pts.length - 1; i++) poly.push(cur.pts[i]);
       const v = cur.to, outs = v.out, i = outs.indexOf(cur.twin);
       cur = outs[(i - 1 + outs.length) % outs.length];
     }
     if (cur === h) { const A = SK.polyArea(poly); if (A > 1e-6) faces.push({ outer: poly, ents, nodes: nodesIn, area: A }); }
+  }
+  // cạnh trùng: mỗi mặt lấy nét nối điểm (id) với các nét khác của chính mặt đó; hòa thì lấy nét chưa mặt nào dùng
+  const altUse = new Map();
+  for (const f of faces) {
+    const plain = [...f.ents].filter(x => typeof x === 'string'), ptsOf = new Set(plain.flatMap(id => entPtIds.get(id) || []));
+    const out = new Set(plain);
+    for (const x of f.ents) { if (typeof x === 'string') continue;
+      const cands = [x.ent, ...x.alt]; let best = null, bs = -1;
+      for (const id of cands) { const sc = (entPtIds.get(id) || []).filter(p => ptsOf.has(p)).length * 10 - (altUse.get(id) || 0); if (sc > bs) { bs = sc; best = id; } }
+      out.add(best); altUse.set(best, (altUse.get(best) || 0) + 1); }
+    f.ents = out;
   }
   for (const l of loops) { let P = l.pts; if (SK.polyArea(P) < 0) P = P.slice().reverse(); faces.push({ outer: P, ents: new Set([l.ent]), nodes: new Set(['loop:' + l.ent]), area: SK.polyArea(P), loop: true }); }
   // thành phần liên thông (để xác định lỗ)
@@ -314,12 +331,14 @@ SK.regions = (sk) => {
 SK.componentRegions = (sk) => {
   const ents = sk.ents.filter(e => !e.cs && e.type !== 'point'); if (!ents.length) return [];
   const parent = new Map(ents.map(e => [e.id, e.id])); const find = k => { while (parent.get(k) !== k) k = parent.get(k); return k; };
-  const uni = (a, b) => { if (!parent.has(a) || !parent.has(b)) return; a = find(a); b = find(b); if (a !== b) parent.set(a, b); };
+  const own = new Map(ents.map(e => [e.id, e.owner || null]));
+  // nét thuộc khâu/MP khác nhau không bao giờ chung một vùng (hình MP là vật rắn riêng, dù đầu mút trùng vị trí với hình khác)
+  const uni = (a, b) => { if (!parent.has(a) || !parent.has(b) || own.get(a) !== own.get(b)) return; a = find(a); b = find(b); if (a !== b) parent.set(a, b); };
   const byPt = new Map(); for (const e of ents) for (const id of SK.entPts(e)) { if (e.type !== 'line' && e.type !== 'spline' && id === e.c) continue; if (!byPt.has(id)) byPt.set(id, []); byPt.get(id).push(e.id); }
-  for (const list of byPt.values()) for (let i = 1; i < list.length; i++) uni(list[0], list[i]);
+  for (const list of byPt.values()) for (let i = 1; i < list.length; i++) for (let j = 0; j < i; j++) if (own.get(list[j]) === own.get(list[i])) { uni(list[j], list[i]); break; }
   // đầu mút TRÙNG VỊ TRÍ nhưng khác điểm (vd. nét lật / dán riêng từng cái) vẫn nối nhau — nếu không đường bao bị coi là hở, mất vùng kín
   const pmap = SK.ptMap(sk), byPos = new Map();
-  for (const [id, list] of byPt) { const q = pmap.get(id); if (!q) continue; const k = Math.round(q.x * 1e4) + ':' + Math.round(q.y * 1e4); if (byPos.has(k)) uni(byPos.get(k), list[0]); else byPos.set(k, list[0]); }
+  for (const [id, list] of byPt) { const q = pmap.get(id); if (!q) continue; const k = Math.round(q.x * 1e4) + ':' + Math.round(q.y * 1e4) + '@' + (own.get(list[0]) || ''); if (byPos.has(k)) uni(byPos.get(k), list[0]); else byPos.set(k, list[0]); }
   for (const c of sk.cons) {
     if ((c.type === 'onc' || c.type === 'mid') && c.e1) for (const e of byPt.get(c.p) || []) uni(e, c.e1);
     if (c.type === 'coinc') { const a = byPt.get(c.p) || [], b = byPt.get(c.q) || []; if (a[0] && b[0]) uni(a[0], b[0]); }
