@@ -1,4 +1,4 @@
-# MrT Motion Gen (trước đây: Xưởng Cơ Cấu) — phần mềm mô phỏng & tổng hợp cơ cấu thanh phẳng cho đồ chơi (v1.0)
+# MrT Motion Gen (trước đây: Xưởng Cơ Cấu) — phần mềm mô phỏng & tổng hợp cơ cấu thanh phẳng cho đồ chơi (v1.1)
 
 Người dùng: kỹ sư thiết kế cơ khí đồ chơi (Onshape, CATIA V5). Trả lời bằng tiếng Việt. Giao diện song ngữ VI/EN.
 Mục tiêu cuối: đóng gói thành ứng dụng Windows 11 (.exe), ví dụ bằng Electron/Tauri.
@@ -93,6 +93,10 @@ Sau khi sửa, chạy `node --check` trên phần script, và kiểm thử bằn
 - `bgxf.js`: ảnh nền xoay/lật (bg.rot độ, bg.fx/fy), khung + 4 tay nắm góc (đổi kích thước giữ tỉ lệ, giữ góc đối diện; Shift giữ tâm) + tay nắm xoay (Shift bước 15°); Alt+Shift+lăn xoay 5°.
 - `synth.js`: C12 tổng hợp 4 khâu theo tư thế (model.synth {poses [{x,y,a°}], pivots}): khâu đôi RR (gối cho trước → bình phương tối thiểu tuyến tính; không có → lưới + Kåsa + Nelder–Mead), ghép cặp, mô phỏng stepTo kiểm thứ tự/nhánh, xếp hạng; công cụ synpose/synpivot, bảng .synpanel, Áp dụng → thêm khớp/khâu/motor.
 - `app5_model.js`: model, rebuild, dragSolve/dragSolveMulti. `app5_view.js`: vẽ canvas.
+- Hiệu năng vẽ (v1.1): drawLinkBody vẽ viền khâu bằng nét vector (giãn(lõi ∪ F) = tô + nét rộng thêm 2r) khi khâu không có rãnh, feature trừ/giao hay vùng ghép (kind 'c'); chỉ các trường hợp đó mới dùng 8 lần drawImage dịch chuyển. Canvas phụ offA/offB đặt đúng kích thước mỗi khâu (KHÔNG giữ canvas lớn rồi vẽ vùng con: drawImage từ canvas lớn chụp cả canvas → chậm hơn). renderDock đọc rangeEl.clientWidth một lần (d2x.w) tránh ép tính bố cục mỗi khung. collKey (collide.js) ghi nhớ trong cùng tác vụ đồng bộ + cùng S.model/S.regions (xóa ở microtask) — trước đây JSON cả mô hình hàng trăm lần mỗi khung trong động lực học.
+- physSettle: part tự do (dynFree) vẫn còn rơi sau 120 vòng (không có gì đỡ) → giữ tư thế vẽ; nếu không mỗi lần dựng lại (sửa, hoàn tác, lưu → mở) part tụt thêm ~90 mm. physTick: coi là đứng yên khi thế năng physEnergy (độ cao trọng tâm + độ lệch lò xo) không giảm thêm 1e-3 mm trong 40 bước (con lắc gần tĩnh dao động ±0.2° quanh đáy mãi, không tự dừng).
+- commitPose ghi mo.phaseSign = dấu sin(pha + k·θ) cho motor hành trình qua lại (xi lanh, mate/khớp tịnh tiến 'rec'): refreshMotorPhases dựng pha từ độ dài bằng ±acos, thiếu dấu thì mở lại file lưu giữa hành trình về → xi lanh chạy ngược chiều.
+- Phiên bản app: APP_VERSION trong app5_main.js (hiện ở #appVer trên thanh tiêu đề, ghi appVersion vào .xcc). Nâng khi phát hành: sửa APP_VERSION + dòng tiêu đề CLAUDE.md + HANDOFF.
 - `app5_ui_top.js`: thanh công cụ (TOOLBAR), chuột. `app5_ui_rest.js`: menu, form, danh sách. `app5_main.js`: lưu/mở .xcc (JSON, XCC_VERSION 5), preset, menu Ví dụ, xuất DXF R2000/AC1015 (buildDXF: handle, bảng, BLOCK_RECORD, OBJECTS tối thiểu; spline → SPLINE bậc 3 chính xác qua SK.splineBezier — R12 không có SPLINE nên Onshape chia nhỏ; đường gấp khúc → LWPOLYLINE).
 - DXF khâu thanh/tấm: barOutline (app5_main.js) xuất biên dạng thân đúng như drawLinkBody — đoạn offset ±w/2 + cung bo tại đỉnh lồi, đỉnh lõm cắt tại giao hai đường offset (thanh 2 khớp = hình chữ nhật bo hai đầu), lớp KHAU; không xuất que đường tâm nữa. Xi lanh vẫn là đoạn thẳng.
 - Bề rộng khâu mới (finishDraft → drawWidth trong app5_ui_top.js) theo zoom lúc vẽ: 36 px màn hình (xi lanh 30 px) / S.view.s, làm tròn 0.5 mm → 6 mm ở zoom mặc định 6 px/mm.

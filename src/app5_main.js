@@ -13,9 +13,10 @@ function clampLimit() {
   if (lim.max - lim.min < 1) { lim.min = d0; lim.max = d1; }
 }
 function trackGeom() { const r = rangeEl.getBoundingClientRect(); return { left: r.left + 10, width: r.width - 20 }; }
-function d2x(v) { const [d0, d1] = domain(); return 10 + (v - d0) / ((d1 - d0) || 1) * (rangeEl.clientWidth - 20); }
+function d2x(v) { const [d0, d1] = domain(); return 10 + (v - d0) / ((d1 - d0) || 1) * ((d2x.w ?? rangeEl.clientWidth) - 20); }
 function x2d(cx) { const g = trackGeom(), [d0, d1] = domain(); return d0 + Math.max(0, Math.min(1, (cx - g.left) / g.width)) * (d1 - d0); }
-function renderDock() {
+function renderDock() { d2x.w = rangeEl.clientWidth; try { renderDock0(); } finally { d2x.w = null; } } // đọc bề rộng một lần: đọc lại sau khi ghi style = ép tính lại bố cục mỗi khung
+function renderDock0() {
   const m = S.model, lim = m.drive.limit, has = m.motors.length > 0;
   const mo = m.motors[0];
   const chip = document.getElementById('mchip');
@@ -29,7 +30,8 @@ function renderDock() {
   const lMin = document.getElementById('lblMin'), lMax = document.getElementById('lblMax');
   let lx0 = x0, lx1 = x1; if (x1 - x0 < 42) { const c = (x0 + x1) / 2; lx0 = c - 21; lx1 = c + 21; } // hai núm sát nhau: tách nhãn
   lMin.style.left = Math.round(lx0) + 'px'; lMax.style.left = Math.round(lx1) + 'px';
-  lMin.innerHTML = has ? '<b>' + lim.min.toFixed(0) + '°</b>' : ''; lMax.innerHTML = has ? '<b>' + lim.max.toFixed(0) + '°</b>' : '';
+  const setH = (el, h) => { if (el.innerHTML !== h) el.innerHTML = h; };
+  setH(lMin, has ? '<b>' + lim.min.toFixed(0) + '°</b>' : ''); setH(lMax, has ? '<b>' + lim.max.toFixed(0) + '°</b>' : '');
   kMin.setAttribute('aria-valuenow', lim.min.toFixed(0)); kMax.setAttribute('aria-valuenow', lim.max.toFixed(0));
   document.getElementById('thetaOut').textContent = thetaDeg().toFixed(1) + '°';
   document.getElementById('limitSw').setAttribute('aria-checked', lim.on);
@@ -59,7 +61,7 @@ function renderDial(has, lim) {
   set('ddNeedle', 'x2', n[0]); set('ddNeedle', 'y2', n[1]); set('ddTip', 'cx', n[0]); set('ddTip', 'cy', n[1]);
 }
 function renderTicks() {
-  const [d0, d1] = domain(), key = d0 + ',' + d1 + ',' + rangeEl.clientWidth;
+  const [d0, d1] = domain(), key = d0 + ',' + d1 + ',' + (d2x.w ?? rangeEl.clientWidth);
   if (renderTicks.key === key) return; renderTicks.key = key;
   const span = d1 - d0, st = span >= 300 ? 90 : span > 150 ? 45 : span > 60 ? 20 : span > 25 ? 10 : 5;
   let h = '';
@@ -157,7 +159,16 @@ let last = 0, revAt = 0;
 // Part bị ràng buộc → mô hình gần tĩnh: mỗi bước con stepTo(θ, θ) kéo part ≤ PHYS_STEP về phía cân bằng, nhịp PHYS_HZ.
 // Tốc độ: rpm/20 = hệ số thời gian (20 = thời gian thật). Mọi part đứng yên → tự dừng và báo; bước không giải được → dừng và báo.
 const PHYS_HZ = 80;
-let physAcc = 0, physCalm = 0;
+let physAcc = 0, physCalm = 0, physBest = Infinity, physStall = 0;
+function physEnergy(P) {
+  let E = 0;
+  for (const L of S.model.links) {
+    if (L.kind !== 'body' || L.joints.length < 2 || !P[L.joints[0]] || !P[L.joints[1]]) continue;
+    if (L.grav && !(L.spr && L.rest)) E += toWorld(frameOf({ joints: [L.joints[0], L.joints[1]] }, P), L._cm || { u: 0, v: 0 }).y;
+    if (L.spr && L.rest) L.rest.forEach((q, i) => { const p = P[L.joints[i]]; E += Math.hypot(p.x - q.x, p.y - q.y); });
+  }
+  return E;
+}
 function physTick(ts) {
   const rpm = +document.getElementById('rpm').value || 20, realDt = Math.min(0.05, (ts - last) / 1000);
   if (!S.dyn || S.dyn.P !== S.pos) S.dyn = dynInit(S.pos) || false; // tạm dừng rồi chạy tiếp thì giữ vận tốc
@@ -175,7 +186,10 @@ function physTick(ts) {
     if (!r) { fail = true; break; }
     let mv = 0; for (const id in r) if (P[id]) mv = Math.max(mv, Math.hypot(r[id].x - P[id].x, r[id].y - P[id].y));
     hitCheck(P, S.theta, r, S.theta, true); P = r;
-    physCalm = mv < 1e-3 ? physCalm + 1 : 0;
+    // gần đáy, mô hình gần tĩnh có thể dao động ±0.2° quanh cân bằng mãi (con lắc ghim 1 chốt) → còn coi là đứng yên khi
+    // thế năng (độ cao trọng tâm + độ lệch lò xo) không còn giảm thêm 1e-3 mm trong 40 bước liền
+    const E = physEnergy(P); if (E < physBest - 1e-3) { physBest = E; physStall = 0; } else physStall++;
+    physCalm = mv < 1e-3 || physStall >= 40 ? physCalm + 1 : 0;
     if (physCalm >= 3 || performance.now() - t0 > FRAME_MS) break;
   }
   S.pos = P;
@@ -195,7 +209,7 @@ function togglePlay() {
   S.lastCur = null;
   if (S.playing) { mmSingleInit(); const w = mmLimitCheck(); if (w) toast(w, 7000); }
   if (S.playing) { const c = collNow(), ph = physPairs(); collWas = !!(c && c.list.some(o => !isContact(o, ph))); }
-  physAcc = 0; physCalm = 0;
+  physAcc = 0; physCalm = 0; physBest = Infinity; physStall = 0;
   last = 0; if (S.playing) requestAnimationFrame(tick);
 }
 document.getElementById('play').onclick = togglePlay;
@@ -530,7 +544,8 @@ function loadModel(m, view, resetHistory = false) {
 }
 
 // ===== File dự án .xcc =====
-const XCC_FORMAT = 'XCC', XCC_VERSION = 5;
+const XCC_FORMAT = 'XCC', XCC_VERSION = 5, APP_VERSION = '1.1'; // APP_VERSION: phiên bản app (hiện trên thanh tiêu đề, ghi vào .xcc)
+{ const v = document.getElementById('appVer'); if (v) v.textContent = 'v' + APP_VERSION; }
 let dirty = false;
 function markDirty() { dirty = true; document.getElementById('dirty').hidden = false; }
 function clearDirty() { dirty = false; document.getElementById('dirty').hidden = true; }
@@ -541,7 +556,7 @@ function serialize() {
   commitPose(); syncOwnedSketch(); solveSketch(); const m = S.model;
   const strip = o => { const c = { ...o }; if (c.lock && !Object.keys(c.lock).length) delete c.lock; for (const k in c) if (k[0] === '_') delete c[k]; return c; };
   return JSON.stringify({
-    format: XCC_FORMAT, version: XCC_VERSION, app: 'MrT Motion Gen', units: 'mm',
+    format: XCC_FORMAT, version: XCC_VERSION, app: 'MrT Motion Gen', appVersion: APP_VERSION, units: 'mm',
     name: document.getElementById('projName').value.trim(), saved: new Date().toISOString(), view: S.view, options: S.opt,
     theta0: m.theta0, drive: m.drive, joints: m.joints.map(strip), links: m.links.map(strip), motors: m.motors, slots: m.slots,
     sketch: m.sketch, features: m.features, compounds: m.compounds, mates: m.mates, measures: m.measures.map(strip), bg: m.bg, mu: m.mu, muG: m.muG, cor: m.cor, motorInf: m.motorInf || undefined, origSaved: m.origSaved || undefined, positions: m.positions && m.positions.length ? m.positions : undefined, synth: m.synth && (m.synth.poses.length || (m.synth.pivots || []).length) ? m.synth : undefined,

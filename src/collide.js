@@ -8,7 +8,15 @@ S.coll = null; S.collSweep = null;
 const COLL_CELLS = 90000, COLL_HMIN = 0.2;
 let collCache = { key: null, regions: null, shapes: null, pairs: null };
 
+// khóa hình học va chạm: JSON cả mô hình (kể cả điểm phác thảo) → tốn khi gọi hàng trăm lần mỗi khung (động lực học, tiếp xúc).
+// Ghi nhớ trong cùng một tác vụ đồng bộ (xóa ở microtask kế tiếp) và cùng S.model / S.regions; mọi sửa mô hình qua giao diện là tác vụ riêng.
+let collKeyMemo = null;
 function collKey() {
+  const mm = collKeyMemo; if (mm && mm.model === S.model && mm.regions === S.regions) return mm.key;
+  const key = collKey0(); collKeyMemo = { model: S.model, regions: S.regions, key }; if (!mm) queueMicrotask(() => collKeyMemo = null);
+  return key;
+}
+function collKey0() {
   const m = S.model, used = new Set(); m.links.forEach(L => L.joints.forEach(id => used.add(id)));
   return JSON.stringify([m.links.map(L => [L.id, L.joints, L.w, L.kind, L.layer, L.nocoll]), m.joints.filter(j => used.has(j.id)).map(j => [j.id, j.x, j.y, j.fixed, j.slot]),
     m.slots, m.slots.some(s => s.ent) ? JSON.stringify(m.sketch.pts) : 0, m.features.map(f => [f.id, f.link, f.op]), (m.mates || []).map(q => [q.a, q.b])]);
@@ -310,11 +318,17 @@ function physPrep() {
 // thả cho part rơi / về lò xo tới khi đứng yên ở tư thế hiện tại (không đổi góc motor)
 function physSettle() {
   if (!hasPhysParts(S.model) || !S.model.motors.length) return; // không motor: giữ tư thế vẽ, bấm Chạy mới cho part rơi / về lò xo (physTick)
+  const P0 = S.pos; let prev = null, conv = false;
   for (let i = 0; i < 120; i++) {
-    const r = stepTo(S.model, S.cons, S.pos, S.theta, S.theta, 1); if (!r) break;
+    const r = stepTo(S.model, S.cons, S.pos, S.theta, S.theta, 1); if (!r) { conv = true; break; }
     let mv = 0; for (const id in r) if (S.pos[id]) mv = Math.max(mv, Math.hypot(r[id].x - S.pos[id].x, r[id].y - S.pos[id].y));
-    S.pos = r; if (mv < 1e-3) break;
+    prev = S.pos; S.pos = r; if (mv < 1e-3) { conv = true; break; }
   }
+  if (conv || !prev) return;
+  // part tự do không có gì đỡ (rơi mãi): giữ tư thế vẽ. Trước đây mỗi lần dựng lại (sửa, hoàn tác, lưu → mở) part tụt thêm ~90 mm.
+  const P = { ...S.pos };
+  for (const L of S.model.links) if (dynFree(L) && L.joints.some(id => prev[id] && Math.hypot(P[id].x - prev[id].x, P[id].y - prev[id].y) > 1e-3)) for (const id of L.joints) if (P0[id]) P[id] = P0[id];
+  S.pos = P;
 }
 function setPartPhys(lid, key, v) {
   const L = getL(lid); if (!L) return; commitPose();

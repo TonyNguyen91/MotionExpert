@@ -127,6 +127,14 @@ const physOnly = () => !S.model.motors.length && typeof hasPhysParts === 'functi
 const isRunnable = () => S.model.links.length && (S.model.motors.length || physOnly());
 function commitPose() {
   for (const j of S.model.joints) if (S.pos[j.id]) { j.x = S.pos[j.id].x; j.y = S.pos[j.id].y; }
+  // motor hành trình qua lại (xi lanh, mate/khớp tịnh tiến 'rec'): pha dựng lại từ độ dài → hai nghiệm ±acos; ghi nhánh hiện tại
+  // (đang duỗi hay đang co) vào phaseSign, nếu không lưu → mở lại giữa hành trình về thì xi lanh chạy ngược chiều
+  for (const mo of S.model.motors) {
+    let k = null;
+    if (mo.cyl) k = mo.ratio ?? 1;
+    else if (mo.mate || mo.lin) { const c = (mo.mate ? mateMotorCon : linMotorCon)(S.model, mo); if (c && c.pb === 'rec') k = c.k; }
+    if (k != null && isFinite(mo.phase)) { const sn = Math.sin(mo.phase + k * S.theta); if (Math.abs(sn) > 1e-9) mo.phaseSign = sn < 0 ? -1 : 1; }
+  }
   S.model.theta0 = S.theta;
 }
 function refreshMotorPhases() {

@@ -23,7 +23,7 @@ Quy trình chuẩn của một phiên mới (cloud):
 4. Commit tiếng Việt + push. Ghi file về `D:\xuong-co-cau` (src/*, CLAUDE.md, docs/*, `MrT-Motion-Gen.html` và bản sao `xuong-co-cau.html`). Khi ghi về máy, dùng mtime vừa stage làm `expectedMtimeMs` để không ghi đè sửa đổi của người dùng.
 5. Báo người dùng: đã sửa gì, F5 để tải lại.
 
-## Trạng thái hiện tại (v1.0)
+## Trạng thái hiện tại (v1.1)
 App đầy đủ: khâu/tấm/xi lanh/rãnh/motor, phác thảo kiểu Onshape, part + mate, va chạm & vật lý gần tĩnh, tự hãm ma sát, FEA nhựa, tổng hợp 4 khâu, xuất DXF/STEP/PNG/video/GIF, lưu `.xcc`. Chi tiết từng module trong CLAUDE.md.
 
 ### Việc làm gần nhất (2026-10-31): thanh điều khiển motor (dock dưới vùng vẽ)
@@ -39,6 +39,7 @@ App đầy đủ: khâu/tấm/xi lanh/rãnh/motor, phác thảo kiểu Onshape, 
 - `tests/physics/REPORT.md`: mới kiểm chứng four-bar; chưa kiểm slider-crank, 6 khâu, va chạm, tự hãm, round-trip `.xcc`.
 
 ## Nhật ký thay đổi
+- 2026-12-09 — **v1.1**: rà soát bằng kiểm thử tự động (11 mẫu chạy/lưu-mở/DXF, kiểm thử ngẫu nhiên xóa/hoàn tác/chép-dán/dời MP/lưu-mở, bi rơi, con lắc, lò xo, 12 bi động lực học). Sửa: (1) lag vẽ — viền khâu bằng nét vector thay 8 lần drawImage, khung hình 4 khâu 27 → 6 ms (phần mềm), mọi mẫu trừ iris đạt 60 khung/s; (2) lag động lực học nhiều part (collKey) 37 → 56 khung/s; (3) part trọng lực không có gì đỡ tụt ~90 mm mỗi lần sửa/hoàn tác/lưu-mở; (4) xi lanh chạy ngược chiều sau khi lưu → mở giữa hành trình về; (5) con lắc trọng lực ghim chốt không tự dừng (dao động ±0.2°). Thêm số phiên bản APP_VERSION.
 - 2026-12-09 — Động lực học thật cho part tự do có trọng lực / lò xo khi chạy không motor (dynamics.js): rơi có gia tốc, va chạm xung lực với ma sát và hệ số hồi phục e (ô mới trong Hiển thị), lăn, bật nảy; vật cản là các khâu/part không có trọng lực. Sửa solveLM để part ghim 1 chốt xa trọng tâm rơi được. Kiểm với file bi + máng của người dùng.
 - 2026-12-09 — Cho phép chạy mô phỏng khi chỉ có MP gán trọng lực / lò xo (không motor): nút Chạy không còn bị khóa; part rơi / về lò xo theo thời gian (cùng mô hình gần tĩnh), tự dừng khi cân bằng. Không motor thì tư thế vẽ không còn tự rơi khi dựng lại, bấm Chạy mới rơi.
 - 2026-12-09 — Rà soát lệch vị trí CP → MP: (1) sau khi dời/xoay MP, thân va chạm, biên chọn/quét, khung bao, STEP, FEA, rãnh theo nét, mate theo cạnh dùng nhầm khung khớp thay cho khung phác thảo (dframe) → lệch đúng bằng khoảng dời; nay dùng skFrame; (2) hai CP sát nhau vẽ cạnh chung hai lần bị gộp thành một CP, MP đối xứng trùng chỗ bản gốc làm mất hình cả hai → sửa nhận vùng kín (không gộp khác chủ, khử cạnh trùng); (3) reownEnt không ghi đè dframe của MP đã dời.

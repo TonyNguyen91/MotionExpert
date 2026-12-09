@@ -52,10 +52,12 @@ function drawLinkBody(L) {
   featureBBoxPts(L).forEach(p => ext(p));
   x0 = Math.floor(Math.max(-50, x0 - 6)); y0 = Math.floor(Math.max(-50, y0 - 6)); x1 = Math.ceil(Math.min(W + 50, x1 + 6)); y1 = Math.ceil(Math.min(H + 50, y1 + 6));
   const bw = x1 - x0, bh = y1 - y0; if (bw <= 0 || bh <= 0) return;
-  for (const c of [offA, offB]) { c.width = Math.ceil(bw * DPR); c.height = Math.ceil(bh * DPR); }
+  const cw = Math.ceil(bw * DPR), ch = Math.ceil(bh * DPR);
+  for (const c of [offA, offB]) { c.width = cw; c.height = ch; }
   cA.setTransform(DPR, 0, 0, DPR, -x0 * DPR, -y0 * DPR);
   cA.fillStyle = col; cA.strokeStyle = col; cA.lineCap = 'round'; cA.lineJoin = 'round'; cA.lineWidth = w;
-  if (L.kind !== 'body') { cA.beginPath(); pts.forEach((p, i) => i ? cA.lineTo(p.x, p.y) : cA.moveTo(p.x, p.y)); if (pts.length > 2) { cA.closePath(); cA.fill(); } cA.stroke(); }
+  const corePath = c => { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)); if (pts.length > 2) { c.closePath(); c.fill(); } c.stroke(); };
+  if (L.kind !== 'body') corePath(cA);
   applyFeatures(cA, L); cA.fillStyle = col;
   const mat = L.kind === 'body' && L.mat; // part đã gán vật liệu: sọc chéo + viền dày hơn để dễ nhận ra
   cA.globalCompositeOperation = 'destination-out';
@@ -63,11 +65,24 @@ function drawLinkBody(L) {
   cA.globalCompositeOperation = 'source-over';
   if (mat) matHatch(cA, L, x0, y0, bw, bh);
   // viền: giãn hình rồi trừ lõi
-  const r = (hl || hit ? 2.4 : mat ? 2.2 : 1.3) * DPR;
-  cB.setTransform(1, 0, 0, 1, 0, 0); cB.clearRect(0, 0, offB.width, offB.height);
-  for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; cB.drawImage(offA, Math.cos(a) * r, Math.sin(a) * r); }
-  cB.globalCompositeOperation = 'source-in'; cB.fillStyle = hl ? colors.accent : hit ? colors.bad : col; cB.fillRect(0, 0, offB.width, offB.height);
-  cB.globalCompositeOperation = 'destination-out'; cB.drawImage(offA, 0, 0); cB.globalCompositeOperation = 'source-over';
+  const r = (hl || hit ? 2.4 : mat ? 2.2 : 1.3) * DPR, rc = hl ? colors.accent : hit ? colors.bad : col;
+  // viền bằng nét vector (2 lệnh) thay cho 8 lần drawImage dịch chuyển khi được: giãn(lõi ∪ F) = giãn(lõi) ∪ giãn(F), giãn(vùng) = tô + nét 2r dọc biên
+  // (đúng cả với đa giác lõm, vùng có lỗ evenodd). Không áp cho rãnh / feature trừ-giao / vùng ghép (cần mặt nạ ảnh).
+  const feats = S.model.features.filter(f => f.link === L.id && S.featReg[f.id]);
+  if (!slots.length && feats.every(f => f.op === 'union' && S.featReg[f.id].kind !== 'c')) {
+    const rr = r / DPR;
+    cB.setTransform(DPR, 0, 0, DPR, -x0 * DPR, -y0 * DPR); cB.lineCap = 'round'; cB.lineJoin = 'round'; cB.fillStyle = rc; cB.strokeStyle = rc;
+    if (L.kind !== 'body') { cB.lineWidth = w + 2 * rr; corePath(cB); }
+    cB.lineWidth = 2 * rr; for (const f of feats) { regionPath(cB, S.featReg[f.id]); cB.fill('evenodd'); cB.stroke(); }
+    cB.globalCompositeOperation = 'destination-out'; cB.lineWidth = w;
+    if (L.kind !== 'body') corePath(cB);
+    for (const f of feats) { regionPath(cB, S.featReg[f.id]); cB.fill('evenodd'); }
+    cB.globalCompositeOperation = 'source-over';
+  } else {
+    for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; cB.drawImage(offA, Math.cos(a) * r, Math.sin(a) * r); }
+    cB.globalCompositeOperation = 'source-in'; cB.fillStyle = rc; cB.fillRect(0, 0, cw, ch);
+    cB.globalCompositeOperation = 'destination-out'; cB.drawImage(offA, 0, 0); cB.globalCompositeOperation = 'source-over';
+  }
   const ghost = mat && feaGhost(L); // đang hiện hình biến dạng: hình gốc chỉ còn bóng mờ để so sánh
   ctx.globalAlpha = ghost ? .1 : .42; ctx.drawImage(offA, x0, y0, bw, bh); ctx.globalAlpha = ghost ? .45 : 1; ctx.drawImage(offB, x0, y0, bw, bh); ctx.globalAlpha = 1;
   // vẽ đậm đường tâm thanh để dễ đọc

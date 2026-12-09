@@ -96,10 +96,10 @@ function dynStep(D, P, dt) {
     }
   }
   // tiếp xúc
-  const cs = [];
+  const cs = [], shapes = collData().shapes;
   for (const [ia, ib] of D.pairs) {
     const A = D.byId[ia]; if (A.gone) continue; const Bd = D.byId[ib]; if (Bd && Bd.gone) continue;
-    const shB = collData().shapes[ib], fB = fr(ib); if (!shB || !fB) continue;
+    const shB = shapes[ib], fB = fr(ib); if (!shB || !fB) continue;
     const pts = []; dynContacts(A.sh, fr(ia), shB, fB, pts);
     for (const c of pts) {
       const rAx = c.px - A.x, rAy = c.py - A.y, rBx = Bd ? c.px - Bd.x : 0, rBy = Bd ? c.py - Bd.y : 0, tx = -c.ny, ty = c.nx;
