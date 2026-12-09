@@ -668,7 +668,7 @@ header { flex-wrap: wrap; row-gap: 6px; }
       <label class="toggle"><input type="checkbox" id="optMkLim" checked><span data-i="opt_mklim">Vạch vị trí biên trên thanh θ (xanh)</span></label>
       <label class="toggle"><input type="checkbox" id="optMkDead" checked><span data-i="opt_mkdead">Vạch điểm chết trên thanh θ (cam)</span></label>
       <label class="toggle"><input type="checkbox" id="optCtinfo" checked><span data-i="opt_ctinfo">Hiện lực F, nón ma sát và góc α ở chỗ tiếp xúc</span></label>
-      <div class="props"><label for="optMu" data-i="opt_mu">Hệ số ma sát μ</label><span class="unit span2" data-u=""><input type="number" id="optMu" min="0" max="1" step="0.05" value="0.2"></span><label for="optMuG" data-i="opt_mug">Ma sát rãnh trượt μr</label><span class="unit span2" data-u=""><input type="number" id="optMuG" min="0" max="1" step="0.05" value="0.2"></span></div>
+      <div class="props"><label for="optMu" data-i="opt_mu">Hệ số ma sát μ</label><span class="unit span2" data-u=""><input type="number" id="optMu" min="0" max="1" step="0.05" value="0.2"></span><label for="optMuG" data-i="opt_mug">Ma sát rãnh trượt μr</label><span class="unit span2" data-u=""><input type="number" id="optMuG" min="0" max="1" step="0.05" value="0.2"></span><label for="optCor" data-i="opt_cor">Hệ số hồi phục va chạm e</label><span class="unit span2" data-u=""><input type="number" id="optCor" min="0" max="1" step="0.05" value="0.3"></span></div>
     </section>
     <section class="sec" id="bgSec" hidden>
       <h2 data-i="bg_title">Ảnh nền</h2>
@@ -1286,7 +1286,7 @@ function solveLM(cons, start, opts) {
     const JtJ = Array.from({ length: n }, () => new Array(n).fill(0)), Jtr = new Array(n).fill(0);
     for (const { r, g } of cur.rows) for (const [i, vi] of g) { Jtr[i] += vi * r; for (const [k, vk] of g) JtJ[i][k] += vi * vk; }
     let improved = false;
-    for (let tries = 0; tries < 8; tries++) {
+    for (let tries = 0; tries < 10; tries++) { // 10 lần (λ tới ~1e2): bước Gauss–Newton vượt quá do cong của ràng buộc khi lực mềm yếu (part ghim 1 chốt ở xa trọng tâm)
       const A = JtJ.map((rw, i) => rw.map((v, k) => i === k ? v + lam * (v + 1e-9) + 1e-12 : v));
       const dx = linsolve(A, Jtr.map(v => -v));
       if (!dx) { lam *= 10; continue; }
@@ -2115,7 +2115,7 @@ const I18N = {
     sy_ok: 'đi qua đúng các tư thế', sy_approx: 'gần đúng', sy_crank: 'tay quay quay toàn vòng', sy_rock: 'tay quay lắc {a}°', sy_nongr: 'không Grashof', sy_err: 'sai số {e} mm · {a}°', sy_ta: 'góc truyền nhỏ nhất {t}°',
     sy_len: 'nền {g} · tay quay {a} · truyền {b} · lắc {c} mm', sy_apply: 'Áp dụng', sy_applied: 'Đã tạo cơ cấu 4 khâu (điểm vết = điểm tham chiếu tư thế)', sy_need3: 'Cần ít nhất 3 tư thế',
     h_synpose: '<b>Tư thế:</b> bấm để đặt điểm thanh truyền, giữ kéo để định hướng (bước 5°, Shift: tự do)', h_synpivot: '<b>Gối cố định:</b> bấm vị trí gối mong muốn', m_addhole: 'Thêm lỗ chốt (khớp) trên khâu', m_addhole_p: 'Thêm lỗ chốt (khớp) trên part', h_addhole: '<b>Lỗ chốt:</b> bấm vị trí khớp gắn cứng trên {l} (bắt điểm phác thảo / lưới)', toast_hole: 'Đã thêm khớp {j} trên {l}. Vẽ khâu từ khớp này hoặc kéo khớp khác thả lên nó để nối', m_part_slh: 'Trượt ngang vô hạn trên nền', m_part_slv: 'Trượt dọc vô hạn trên nền', sl_dir_h: 'ngang', sl_dir_v: 'dọc', toast_slide_on: '{l} trượt {d} vô hạn trên nền (không xoay)', toast_slide_off: '{l} thôi trượt {d}', toast_slide_pinned: 'Part đang được ghim vào nền bằng chốt / mate cố định, bỏ ghim trước khi cho trượt',
-    opt_mu: 'Hệ số ma sát μ', opt_mug: 'Ma sát rãnh trượt μr', toast_wjam: 'KẸT NÊM tại θ = {t}°: {b} đẩy {k} qua mặt nghiêng α = {a}° ≤ φ + φr = {f}° (ma sát mặt nêm μ và rãnh trượt μr giữ được toàn bộ lực đẩy). Motor dừng tại chỗ kẹt (vòng đỏ).', opt_ctinfo: 'Hiện lực F, nón ma sát và góc α ở chỗ tiếp xúc', ct_jam: 'KẸT', ct_fhelp: 'ma sát thuận chiều quay', a_jam: 'Kẹt (tự hãm)', toast_jam: 'Kẹt tại θ = {t}°: lực {b} → {k} gần như không có thành phần làm quay/trượt quanh {p} (α = {a}° < góc ma sát {f}°). Motor dừng tại chỗ kẹt (vòng đỏ).',
+    opt_mu: 'Hệ số ma sát μ', opt_cor: 'Hệ số hồi phục va chạm e', toast_phys_gone: 'Dừng: part đã đứng yên hoặc rơi ra khỏi mọi vật đỡ', opt_mug: 'Ma sát rãnh trượt μr', toast_wjam: 'KẸT NÊM tại θ = {t}°: {b} đẩy {k} qua mặt nghiêng α = {a}° ≤ φ + φr = {f}° (ma sát mặt nêm μ và rãnh trượt μr giữ được toàn bộ lực đẩy). Motor dừng tại chỗ kẹt (vòng đỏ).', opt_ctinfo: 'Hiện lực F, nón ma sát và góc α ở chỗ tiếp xúc', ct_jam: 'KẸT', ct_fhelp: 'ma sát thuận chiều quay', a_jam: 'Kẹt (tự hãm)', toast_jam: 'Kẹt tại θ = {t}°: lực {b} → {k} gần như không có thành phần làm quay/trượt quanh {p} (α = {a}° < góc ma sát {f}°). Motor dừng tại chỗ kẹt (vòng đỏ).',
     t_ph_grav: 'Trọng lực cho part', t_ph_spr: 'Lò xo hồi vị cho part', h_phys: '<b>{t}:</b> bấm vào part để bật/tắt (chọn sẵn part rồi bấm nút để áp ngay)', h_phys_none: 'Chỉ áp cho part (tạo part từ CP bằng phím K)', toast_phys_on: 'Đã bật {t} cho {l}', toast_phys_off: 'Đã tắt {t} cho {l}', h_mkpart: '<b>Tạo part:</b> bấm vào một biên dạng kín (CP) chưa dùng để biến nó thành part chuyển động', h_mkpart_none: 'Không có CP tự do ở đây',
     t_media: 'Xuất ảnh / video / GIF', t_step: 'Xuất 3D STEP theo lớp', xp_media: 'Xuất ảnh / hoạt ảnh', xp_fmt: 'Định dạng', xp_png: 'ảnh hiện tại', xp_video: 'Video', xp_size: 'Kích thước', xp_fps: 'Khung/giây',
     xp_clean: 'Ẩn lưới và trục', xp_info: '{n} khung · {s} s · {r} (theo tốc độ motor)', xp_info_png: 'Chụp khung hình hiện tại ở độ phân giải màn hình.', xp_rev: '1 vòng motor', xp_rock: 'đi – về {a}° … {b}°',
@@ -2218,7 +2218,7 @@ const I18N = {
     sy_ok: 'passes all poses', sy_approx: 'approximate', sy_crank: 'crank fully rotates', sy_rock: 'crank rocks {a}°', sy_nongr: 'non-Grashof', sy_err: 'error {e} mm · {a}°', sy_ta: 'min transmission angle {t}°',
     sy_len: 'ground {g} · crank {a} · coupler {b} · rocker {c} mm', sy_apply: 'Apply', sy_applied: 'Four-bar created (tracer = pose reference point)', sy_need3: 'At least 3 poses are needed',
     h_synpose: '<b>Pose:</b> click to place the coupler point, drag to orient (5° steps, Shift: free)', h_synpivot: '<b>Ground pivot:</b> click the desired pivot position', m_addhole: 'Add pin hole (joint) on link', m_addhole_p: 'Add pin hole (joint) on part', h_addhole: '<b>Pin hole:</b> click where the joint sits on {l} (snaps to sketch points / grid)', toast_hole: 'Joint {j} added on {l}. Draw a link from it or drop another joint onto it to connect', m_part_slh: 'Infinite horizontal ground slide', m_part_slv: 'Infinite vertical ground slide', sl_dir_h: 'horizontally', sl_dir_v: 'vertically', toast_slide_on: '{l} slides {d} on the ground (no rotation)', toast_slide_off: '{l} no longer slides {d}', toast_slide_pinned: 'This part is pinned to the ground (pivot / fixed mate); unpin it first',
-    opt_mu: 'Friction coefficient μ', opt_mug: 'Slide-guide friction μr', toast_wjam: 'WEDGE JAM at θ = {t}°: {b} pushes {k} over an incline α = {a}° ≤ φ + φr = {f}° (the contact friction μ and guide friction μr hold the whole push). Motor stopped at the jam (red ring).', opt_ctinfo: 'Show contact force F, friction cone and angle α', ct_jam: 'JAM', ct_fhelp: 'friction assists rotation', a_jam: 'Jam (self-locking)', toast_jam: 'Jammed at θ = {t}°: force {b} → {k} has almost no component that turns/slides it about {p} (α = {a}° < friction angle {f}°). Motor stopped at the jam (red ring).',
+    opt_mu: 'Friction coefficient μ', opt_cor: 'Collision restitution e', toast_phys_gone: 'Stopped: parts have come to rest or fallen off every support', opt_mug: 'Slide-guide friction μr', toast_wjam: 'WEDGE JAM at θ = {t}°: {b} pushes {k} over an incline α = {a}° ≤ φ + φr = {f}° (the contact friction μ and guide friction μr hold the whole push). Motor stopped at the jam (red ring).', opt_ctinfo: 'Show contact force F, friction cone and angle α', ct_jam: 'JAM', ct_fhelp: 'friction assists rotation', a_jam: 'Jam (self-locking)', toast_jam: 'Jammed at θ = {t}°: force {b} → {k} has almost no component that turns/slides it about {p} (α = {a}° < friction angle {f}°). Motor stopped at the jam (red ring).',
     t_ph_grav: 'Gravity for part', t_ph_spr: 'Return spring for part', h_phys: '<b>{t}:</b> click a part to toggle it (or select parts first, then press the button)', h_phys_none: 'Only parts can have this (make one from a CP with K)', toast_phys_on: '{t} on for {l}', toast_phys_off: '{t} off for {l}', h_mkpart: '<b>Make part:</b> click an unused closed profile (CP) to turn it into a moving part', h_mkpart_none: 'No free CP here',
     t_media: 'Export image / video / GIF', t_step: 'Export 3D STEP by layers', xp_media: 'Export image / animation', xp_fmt: 'Format', xp_png: 'current view', xp_video: 'Video', xp_size: 'Size', xp_fps: 'Frames/s',
     xp_clean: 'Hide grid and axes', xp_info: '{n} frames · {s} s · {r} (at motor speed)', xp_info_png: 'Captures the current view at screen resolution.', xp_rev: '1 motor turn', xp_rock: 'there and back {a}° … {b}°',
@@ -5395,6 +5395,156 @@ function contactNormal(C, bodies, guess) {
 function setMuG(v) { if (!(v >= 0)) return; commitPose(); S.model.muG = Math.round(v * 1000) / 1000; rebuild(); }
 function setMu(v) { if (!(v >= 0)) return; commitPose(); S.model.mu = Math.round(v * 1000) / 1000; rebuild(); }
 
+// ===== Động lực học vật rắn 2D cho part rơi / dao động tự do (chạy vật lý thuần: không motor) =====
+// Part "tự do" có trọng lực / lò xo (không chốt cố định, không rãnh / đường / mate / khớp chung với khâu khác) được tích phân
+// theo thời gian thật: vận tốc, vận tốc góc, gia tốc trọng trường 9810 mm/s², lò xo (k N/mm, giảm chấn nhẹ).
+// Va chạm: dùng lại lưới va chạm của collide.js (điểm biên samp + trường khoảng cách sd của mỗi khâu) → điểm tiếp xúc, pháp tuyến,
+// độ lấn; giải bằng xung lực tuần tự (sequential impulses) có ma sát Coulomb μ (model.mu) và hệ số hồi phục e (model.cor).
+// Vật cản: mọi khâu / part KHÔNG động (kể cả part tự do không có trọng lực / lò xo, vd. máng K1) coi như cứng, đứng yên tại tư thế hiện tại.
+// Part có trọng lực nhưng bị ràng buộc (chốt, mate…) vẫn đi theo mô hình gần tĩnh (stepTo) với part động giữ cố định trong bước đó.
+// Đơn vị: mm, g, s → lực N = 1e6 g·mm/s²; k N/mm = 1e6 g/s².
+const DYN_G = 9810, DYN_DT = 1 / 600, DYN_IT = 12, DYN_SLOP = 0.03, DYN_BETA = 0.2, DYN_VBIAS = 150, DYN_VBOUNCE = 60, DYN_ZETA = 0.1;
+const corE = () => S.model.cor ?? 0.3;
+function setCor(v) { if (!(v >= 0 && v <= 1)) return; S.model.cor = Math.round(v * 1000) / 1000; changed(); }
+
+function dynFree(L, m = S.model) {
+  if (L.kind !== 'body' || !(L.grav || L.spr) || L.joints.length < 2) return false;
+  for (const id of L.joints) { const j = getJ(id); if (!j || j.fixed || j.slider || j.slot || j.path) return false; }
+  if (m.links.some(o => o !== L && o.joints.some(id => L.joints.includes(id)))) return false;
+  if ((m.mates || []).some(q => q.a === L.id || q.b === L.id)) return false;
+  if (m.motors.some(mo => mo.link === L.id || mo.cyl === L.id || L.joints.includes(mo.joint) || L.joints.includes(mo.lin))) return false;
+  if ((m.slots || []).some(sl => sl.link === L.id && m.joints.some(j => j.slot === sl.id))) return false;
+  return true;
+}
+// khối lượng, trọng tâm, mômen quán tính từ lưới ô của hình (đồng chất)
+function dynMass(L, sh) {
+  const m = Math.max(0.1, L.mass ?? 20); let n = 0, su = 0, sv = 0;
+  for (let j = 0; j < sh.ny; j++) for (let i = 0; i < sh.nx; i++) if (sh.g[j * sh.nx + i]) { n++; su += i; sv += j; }
+  if (!n) return null;
+  const cu = sh.u0 + (su / n + .5) * sh.h, cv = sh.v0 + (sv / n + .5) * sh.h; let r2 = 0;
+  for (let j = 0; j < sh.ny; j++) for (let i = 0; i < sh.nx; i++) if (sh.g[j * sh.nx + i]) { const du = sh.u0 + (i + .5) * sh.h - cu, dv = sh.v0 + (j + .5) * sh.h - cv; r2 += du * du + dv * dv; }
+  return { m, I: m * (r2 / n + sh.h * sh.h / 6), cu, cv };
+}
+function dynInit(P) {
+  const cd = collData(), bodies = [];
+  for (const L of S.model.links) {
+    if (!dynFree(L)) continue; const sh = cd.shapes[L.id], f = sh && frameOf(L, P); if (!f) continue;
+    const mp = dynMass(L, sh); if (!mp) continue;
+    const c = toWorld(f, { u: mp.cu, v: mp.cv });
+    bodies.push({ L, sh, ...mp, rg: Math.sqrt(mp.I / mp.m), im: 1 / mp.m, iI: 1 / mp.I, x: c.x, y: c.y, a: Math.atan2(f.ey, f.ex), vx: 0, vy: 0, w: 0,
+      jl: L.joints.map(id => ({ id, ...toLocal(f, P[id]) })), calm: 0, gone: false });
+  }
+  if (!bodies.length) return null;
+  const dyn = new Set(bodies.map(b => b.L.id)), skip = new Set((S.physSkip || []).flatMap(([a, b]) => [a + '|' + b, b + '|' + a]));
+  const pairs = [];
+  for (const [A, B] of cd.pairs) { // cặp được xét va chạm (cùng lớp, không nocoll…) có ít nhất một part động, không chồng lấn sẵn ở tư thế thiết kế
+    if (!physOn() || skip.has(A.id + '|' + B.id)) continue;
+    if (dyn.has(A.id)) pairs.push([A.id, B.id]); else if (dyn.has(B.id)) pairs.push([B.id, A.id]);
+  }
+  let ymin = Infinity; for (const id in P) ymin = Math.min(ymin, P[id].y);
+  for (const id in cd.shapes) if (!dyn.has(id)) { const f = frameOf(getL(id), P); if (f) ymin = Math.min(ymin, collWorldBox(cd.shapes[id], f)[1]); }
+  // quasi: part có trọng lực / lò xo nhưng bị ràng buộc → gần tĩnh, part động giữ cố định trong bước đó
+  const quasi = S.model.links.some(L => L.kind === 'body' && (L.grav || L.spr) && !dyn.has(L.id));
+  return { bodies, byId: Object.fromEntries(bodies.map(b => [b.L.id, b])), pairs, quasi, ymin, acc: 0, P, t: 0 };
+}
+const dynFrame = b => { const ex = Math.cos(b.a), ey = Math.sin(b.a); return { ox: b.x - (b.cu * ex - b.cv * ey), oy: b.y - (b.cu * ey + b.cv * ex), ex, ey }; };
+function dynWrite(D, P) { const Q = { ...P }; for (const b of D.bodies) { const f = dynFrame(b); for (const j of b.jl) Q[j.id] = toWorld(f, j); } return Q; }
+
+// điểm tiếp xúc giữa part động A và khâu B (n: pháp tuyến từ B sang A, pen: độ lấn mm)
+function dynContacts(A, fA, B, fB, out) {
+  const bA = collWorldBox(A, fA), bB = collWorldBox(B, fB), mg = 1;
+  if (bA[0] > bB[2] + mg || bB[0] > bA[2] + mg || bA[1] > bB[3] + mg || bB[1] > bA[3] + mg) return;
+  const x0 = Math.max(bA[0], bB[0]) - mg, x1 = Math.min(bA[2], bB[2]) + mg, y0 = Math.max(bA[1], bB[1]) - mg, y1 = Math.min(bA[3], bB[3]) + mg;
+  const list = [];
+  const scan = (S0, f0, S1, f1, sgn) => { // điểm biên của S0 lấn vào S1
+    const s = S0.samp, m0 = S0.h / 2;
+    for (let i = 0; i < s.length; i += 2) {
+      const w = toWorld(f0, { u: s[i], v: s[i + 1] }); if (w.x < x0 || w.x > x1 || w.y < y0 || w.y > y1) continue;
+      const q = toLocal(f1, w), [sd, gu, gv] = collSdGrad(S1, q.u, q.v), pen = m0 - sd; if (pen < -0.02) continue;
+      let nx = gu * f1.ex - gv * f1.ey, ny = gu * f1.ey + gv * f1.ex; const l = Math.hypot(nx, ny); if (l < 1e-9) continue; nx /= l; ny /= l;
+      list.push({ px: w.x, py: w.y, nx: sgn * nx, ny: sgn * ny, pen });
+    }
+  };
+  scan(A, fA, B, fB, 1); scan(B, fB, A, fA, -1);
+  if (!list.length) return;
+  list.sort((p, q) => q.pen - p.pen); // giữ tối đa 6 điểm sâu nhất, cách nhau ≥ 0.5 mm (tránh hàng chục điểm trùng nhau)
+  const keep = [];
+  for (const c of list) { if (keep.length >= 6) break; if (keep.every(k => Math.hypot(k.px - c.px, k.py - c.py) > 0.5)) keep.push(c); }
+  // pháp tuyến của mỗi điểm = trung bình (trọng số theo độ lấn) các điểm trong vòng 1.5 mm: lưới bậc thang làm pháp tuyến từng điểm
+  // lệch vài độ → lực ngang giả làm part đang nằm yên bị trôi / rung
+  for (const c of keep) {
+    let nx = 0, ny = 0; for (const q of list) if (Math.hypot(q.px - c.px, q.py - c.py) < 1.5) { const w = Math.max(0, q.pen) + 0.01; nx += q.nx * w; ny += q.ny * w; }
+    const l = Math.hypot(nx, ny); if (l > 1e-9) { c.nx = nx / l; c.ny = ny / l; }
+    out.push(c);
+  }
+}
+function dynStep(D, P, dt) {
+  const mu0 = mu(), e = corE(), frames = {};
+  const fr = id => frames[id] || (frames[id] = D.byId[id] ? dynFrame(D.byId[id]) : frameOf(getL(id), P));
+  // lực ngoài: trọng lực, lò xo hồi vị
+  for (const b of D.bodies) {
+    if (b.gone) continue;
+    if (b.L.grav) b.vy -= DYN_G * dt;
+    if (b.L.spr && b.L.rest) { // lò xo hồi vị: kéo trọng tâm về trọng tâm ở tư thế nghỉ (k) + xoắn về góc nghỉ (k·rg², cùng tần số riêng) + giảm chấn ζ
+      const fr0 = frameOf({ joints: [0, 1] }, b.L.rest), c0 = toWorld(fr0, { u: b.cu, v: b.cv }), a0 = Math.atan2(fr0.ey, fr0.ex);
+      const k = Math.max(1e-3, b.L.k ?? 0.5) * 1e6, c = 2 * DYN_ZETA * Math.sqrt(k * b.m), kr = k * b.rg * b.rg, cr = c * b.rg * b.rg;
+      let da = a0 - b.a; da -= 2 * Math.PI * Math.round(da / (2 * Math.PI));
+      b.vx += (k * (c0.x - b.x) - c * b.vx) * dt * b.im; b.vy += (k * (c0.y - b.y) - c * b.vy) * dt * b.im; b.w += (kr * da - cr * b.w) * dt * b.iI;
+    }
+  }
+  // tiếp xúc
+  const cs = [];
+  for (const [ia, ib] of D.pairs) {
+    const A = D.byId[ia]; if (A.gone) continue; const Bd = D.byId[ib]; if (Bd && Bd.gone) continue;
+    const shB = collData().shapes[ib], fB = fr(ib); if (!shB || !fB) continue;
+    const pts = []; dynContacts(A.sh, fr(ia), shB, fB, pts);
+    for (const c of pts) {
+      const rAx = c.px - A.x, rAy = c.py - A.y, rBx = Bd ? c.px - Bd.x : 0, rBy = Bd ? c.py - Bd.y : 0, tx = -c.ny, ty = c.nx;
+      const iB = Bd ? Bd.im : 0, iIB = Bd ? Bd.iI : 0;
+      const rnA = rAx * c.ny - rAy * c.nx, rnB = rBx * c.ny - rBy * c.nx, rtA = rAx * ty - rAy * tx, rtB = rBx * ty - rBy * tx;
+      const mn = 1 / (A.im + iB + rnA * rnA * A.iI + rnB * rnB * iIB), mt = 1 / (A.im + iB + rtA * rtA * A.iI + rtB * rtB * iIB);
+      const o = { A, B: Bd, rAx, rAy, rBx, rBy, nx: c.nx, ny: c.ny, tx, ty, mn, mt, jn: 0, jt: 0 };
+      const vn = dynRel(o, c.nx, c.ny);
+      o.target = Math.max(Math.min(DYN_VBIAS, DYN_BETA / dt * Math.max(0, c.pen - DYN_SLOP)), vn < -DYN_VBOUNCE ? -e * vn : 0);
+      cs.push(o);
+    }
+  }
+  for (let it = 0; it < DYN_IT; it++) for (const o of cs) {
+    const vn = dynRel(o, o.nx, o.ny), jn = Math.max(0, o.jn + o.mn * (o.target - vn)), dn = jn - o.jn; o.jn = jn; dynApply(o, o.nx * dn, o.ny * dn);
+    const vt = dynRel(o, o.tx, o.ty), lim = mu0 * o.jn, jt = Math.max(-lim, Math.min(lim, o.jt - o.mt * vt)), dtj = jt - o.jt; o.jt = jt; dynApply(o, o.tx * dtj, o.ty * dtj);
+  }
+  for (const b of D.bodies) {
+    if (b.gone) continue;
+    b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.w * dt;
+    b.calm = Math.hypot(b.vx, b.vy) + Math.abs(b.w) * b.rg < 6 ? b.calm + dt : 0; // rung lắc < 6 mm/s (lưới bậc thang) = đứng yên
+    if (b.y < D.ymin - 400) b.gone = true; // rơi khỏi mọi vật đỡ
+  }
+  D.t += dt;
+}
+const dynRel = (o, nx, ny) => { const A = o.A, B = o.B; let vx = A.vx - A.w * o.rAy, vy = A.vy + A.w * o.rAx; if (B) { vx -= B.vx - B.w * o.rBy; vy -= B.vy + B.w * o.rBx; } return vx * nx + vy * ny; };
+function dynApply(o, Jx, Jy) {
+  const A = o.A, B = o.B; A.vx += Jx * A.im; A.vy += Jy * A.im; A.w += (o.rAx * Jy - o.rAy * Jx) * A.iI;
+  if (B) { B.vx -= Jx * B.im; B.vy -= Jy * B.im; B.w -= (o.rBx * Jy - o.rBy * Jx) * B.iI; }
+}
+// một khung hình: tiến thời gian thật × tốc độ (rpm/20), trong ngân sách FRAME_MS → trả 'rest' | 'fail' | null
+function dynTick(D, realDt, scale, budgetMs) {
+  let P = S.pos, qmv = 0;
+  if (D.quasi) { // part bị ràng buộc: một bước gần tĩnh, part động giữ cố định
+    const ids = new Set(D.bodies.flatMap(b => b.L.joints)), did = new Set(D.bodies.map(b => b.L.id));
+    const m2 = { ...S.model, joints: S.model.joints.map(j => ids.has(j.id) && P[j.id] ? { ...j, fixed: true, x: P[j.id].x, y: P[j.id].y } : j), links: S.model.links.map(L => did.has(L.id) ? { ...L, grav: false, spr: false } : L) };
+    const c2 = S.cons.filter(c => !(c.t === 'ct' && c.pair.split('|').some(id => did.has(id))));
+    const r = stepTo(m2, c2, P, S.theta, S.theta, 1);
+    if (r) { for (const id in r) if (P[id]) qmv = Math.max(qmv, Math.hypot(r[id].x - P[id].x, r[id].y - P[id].y)); P = r; }
+  }
+  const kmax = Math.max(0, ...D.bodies.filter(b => b.L.spr).map(b => Math.max(1e-3, b.L.k ?? 0.5) * 1e6 / b.m)); // ω² lớn nhất → bước ổn định ω·dt ≤ 0.4
+  const dt = Math.min(DYN_DT, kmax ? 0.4 / Math.sqrt(kmax) : DYN_DT);
+  D.acc = Math.min(D.acc + realDt * scale, 0.05); const t0 = performance.now();
+  while (D.acc >= dt) { dynStep(D, P, dt); D.acc -= dt; if (performance.now() - t0 > budgetMs) { D.acc = 0; break; } }
+  P = dynWrite(D, P); D.P = P; S.pos = P;
+  D.qmv = qmv; D.qcalm = qmv < 1e-3 ? (D.qcalm || 0) + 1 : 0;
+  return D.bodies.every(b => b.gone || b.calm > 0.4) && (!D.quasi || D.qcalm >= 3) ? (D.bodies.some(b => b.gone) ? 'gone' : 'rest') : null;
+}
+
 // ===== Bảng thông số điểm vết: tọa độ, vận tốc, gia tốc theo góc motor θ =====
 // Ghi trực tiếp kiểu máy hiện sóng: trục θ cố định 0–360°, mỗi khung hình mô phỏng ghi vị trí thật của điểm vào ô 1° tương ứng
 // (ghi đè vòng trước) → đồ thị luôn chạy theo motor, đúng cả với part vật lý (kết quả phụ thuộc lịch sử) và cơ cấu không quay đủ vòng.
@@ -8309,6 +8459,7 @@ function renderAnalysis() {
   document.getElementById('optPhys').checked = physOn();
   { const el = document.getElementById('optMu'); if (document.activeElement !== el) el.value = mu(); }
   { const el = document.getElementById('optMuG'); if (document.activeElement !== el) el.value = muG(); }
+  { const el = document.getElementById('optCor'); if (document.activeElement !== el) el.value = corE(); }
   dl.innerHTML = rows;
   const free = a.dof - m.motors.length, lim = m.drive.limit;
   st.dataset.fd = m.motors.length && free > 0 ? '1' : ''; st.title = st.dataset.fd ? T('fd_tip') : ''; renderFreeDof();
@@ -9147,13 +9298,13 @@ S.touchPrev = {};
 const hitParts = () => S.model.links.filter(L => L.kind === 'body' && !L.hitSaved);
 function touchSet(P) { const s = new Set(); for (const o of collAt(P, false)) { s.add(o.a); s.add(o.b); } return s; }
 function hitInit() { S.touchPrev = {}; const ps = hitParts(); if (!ps.length) return; const t = touchSet(S.pos); for (const L of ps) S.touchPrev[L.id] = t.has(L.id); }
-function hitCheck(P0, th0, P1, th1) {
+function hitCheck(P0, th0, P1, th1, noRefine) { // noRefine: chạy vật lý thuần (θ không đổi) → lấy luôn tư thế P1
   const ps = hitParts().filter(L => L.id in S.touchPrev); if (!ps.length) return;
   const t1 = touchSet(P1);
   for (const L of ps) {
     const now = t1.has(L.id), was = S.touchPrev[L.id]; S.touchPrev[L.id] = now; if (!now || was) continue;
     let a = { P: P0, th: th0 }, b = { P: P1, th: th1 }; // chia đôi: a chưa chạm, b đã chạm
-    for (let k = 0; k < 6; k++) { const tm = (a.th + b.th) / 2, Q = stepTo(S.model, S.cons, a.P, a.th, tm, 1 * D2R); if (!Q) break; if (touchSet(Q).has(L.id)) b = { P: Q, th: tm }; else a = { P: Q, th: tm }; }
+    for (let k = 0; k < (noRefine ? 0 : 6); k++) { const tm = (a.th + b.th) / 2, Q = stepTo(S.model, S.cons, a.P, a.th, tm, 1 * D2R); if (!Q) break; if (touchSet(Q).has(L.id)) b = { P: Q, th: tm }; else a = { P: Q, th: tm }; }
     const m = S.model, num = Math.max(0, ...(m.positions || []).map(q => +((/^Va chạm (\d+)/.exec(q.name) || [])[1] || 0))) + 1, nm = 'Va chạm ' + num;
     m.positions = m.positions || []; const pos = {}; for (const id in b.P) pos[id] = [+b.P[id].x.toFixed(6), +b.P[id].y.toFixed(6)];
     m.positions.push({ id: uid('np'), name: nm, theta: b.th, pos, hit: L.id }); L.hitSaved = true;
@@ -9389,21 +9540,28 @@ document.getElementById('rpm').oninput = e => document.getElementById('rpmOut').
 
 let last = 0, revAt = 0;
 // ===== Chạy vật lý thuần (không motor, có part trọng lực / lò xo) =====
-// Cùng mô hình gần tĩnh với khi có motor: mỗi bước con stepTo(θ, θ) kéo part ≤ PHYS_STEP về phía cân bằng (rơi tới khi được khâu / mate đỡ,
-// lò xo kéo về tư thế nghỉ). Nhịp bước con theo thời gian thực (PHYS_HZ, nhân tốc độ rpm/20), giải trong ngân sách FRAME_MS mỗi khung.
-// Part đứng yên vài bước liền → tự dừng và báo cân bằng; bước không giải được → dừng và báo.
+// Part tự do (không chốt / mate / rãnh) → động lực học thật (dynamics.js: vận tốc, gia tốc, va chạm xung lực, ma sát, hồi phục).
+// Part bị ràng buộc → mô hình gần tĩnh: mỗi bước con stepTo(θ, θ) kéo part ≤ PHYS_STEP về phía cân bằng, nhịp PHYS_HZ.
+// Tốc độ: rpm/20 = hệ số thời gian (20 = thời gian thật). Mọi part đứng yên → tự dừng và báo; bước không giải được → dừng và báo.
 const PHYS_HZ = 80;
 let physAcc = 0, physCalm = 0;
 function physTick(ts) {
-  const rpm = +document.getElementById('rpm').value || 20;
-  physAcc = Math.min(physAcc + Math.min(0.1, (ts - last) / 1000) * PHYS_HZ * rpm / 20, 12);
+  const rpm = +document.getElementById('rpm').value || 20, realDt = Math.min(0.05, (ts - last) / 1000);
+  if (!S.dyn || S.dyn.P !== S.pos) S.dyn = dynInit(S.pos) || false; // tạm dừng rồi chạy tiếp thì giữ vận tốc
+  if (S.dyn) {
+    const P0 = S.pos, res = dynTick(S.dyn, realDt, rpm / 20, FRAME_MS);
+    hitCheck(P0, S.theta, S.pos, S.theta, true);
+    if (res) { togglePlay(); toast(T(res === 'gone' ? 'toast_phys_gone' : 'toast_phys_rest')); } else collCheckStop();
+    afterMove(); return;
+  }
+  physAcc = Math.min(physAcc + realDt * PHYS_HZ * rpm / 20, 12);
   const t0 = performance.now(); let P = S.pos, fail = false;
   while (physAcc >= 1) {
     physAcc -= 1;
     const r = stepTo(S.model, S.cons, P, S.theta, S.theta, 1);
     if (!r) { fail = true; break; }
     let mv = 0; for (const id in r) if (P[id]) mv = Math.max(mv, Math.hypot(r[id].x - P[id].x, r[id].y - P[id].y));
-    hitCheck(P, S.theta, r, S.theta); P = r;
+    hitCheck(P, S.theta, r, S.theta, true); P = r;
     physCalm = mv < 1e-3 ? physCalm + 1 : 0;
     if (physCalm >= 3 || performance.now() - t0 > FRAME_MS) break;
   }
@@ -9773,7 +9931,7 @@ function serialize() {
     format: XCC_FORMAT, version: XCC_VERSION, app: 'MrT Motion Gen', units: 'mm',
     name: document.getElementById('projName').value.trim(), saved: new Date().toISOString(), view: S.view, options: S.opt,
     theta0: m.theta0, drive: m.drive, joints: m.joints.map(strip), links: m.links.map(strip), motors: m.motors, slots: m.slots,
-    sketch: m.sketch, features: m.features, compounds: m.compounds, mates: m.mates, measures: m.measures.map(strip), bg: m.bg, mu: m.mu, muG: m.muG, motorInf: m.motorInf || undefined, origSaved: m.origSaved || undefined, positions: m.positions && m.positions.length ? m.positions : undefined, synth: m.synth && (m.synth.poses.length || (m.synth.pivots || []).length) ? m.synth : undefined,
+    sketch: m.sketch, features: m.features, compounds: m.compounds, mates: m.mates, measures: m.measures.map(strip), bg: m.bg, mu: m.mu, muG: m.muG, cor: m.cor, motorInf: m.motorInf || undefined, origSaved: m.origSaved || undefined, positions: m.positions && m.positions.length ? m.positions : undefined, synth: m.synth && (m.synth.poses.length || (m.synth.pivots || []).length) ? m.synth : undefined,
   }, (k, v) => k[0] === '_' ? undefined : v);
 }
 let dlCap;
@@ -9796,7 +9954,7 @@ function openProjectText(txt, fname) {
   if (!d || !Array.isArray(d.joints) || (d.format && d.format !== XCC_FORMAT)) { toast(T('toast_badfile')); return; }
   let m;
   try {
-    if (Array.isArray(d.links)) m = { theta0: +d.theta0 || 0, joints: d.joints, links: d.links, motors: d.motors || [], slots: d.slots, shapes: d.shapes, sketch: d.sketch, features: d.features, compounds: d.compounds, mates: d.mates, measures: d.measures, drive: d.drive, bg: d.bg, synth: d.synth, mu: d.mu, muG: d.muG, motorInf: !!d.motorInf, origSaved: !!d.origSaved, positions: Array.isArray(d.positions) ? d.positions : [] };
+    if (Array.isArray(d.links)) m = { theta0: +d.theta0 || 0, joints: d.joints, links: d.links, motors: d.motors || [], slots: d.slots, shapes: d.shapes, sketch: d.sketch, features: d.features, compounds: d.compounds, mates: d.mates, measures: d.measures, drive: d.drive, bg: d.bg, synth: d.synth, mu: d.mu, muG: d.muG, cor: d.cor, motorInf: !!d.motorInf, origSaved: !!d.origSaved, positions: Array.isArray(d.positions) ? d.positions : [] };
     else m = convertLegacy({ joints: d.joints.map(j => ({ ...j, p: j.p || [], lock: j.lock || {} })) });
   } catch (e) { toast(T('toast_badfile')); return; }
   if (d.options) for (const k of ['dims', 'trace', 'snap', 'infer', 'coll', 'collstop', 'ic', 'ctinfo']) if (k in d.options) { S.opt[k] = !!d.options[k]; const el = document.getElementById('opt' + k[0].toUpperCase() + k.slice(1)); if (el) el.checked = S.opt[k]; }
@@ -9828,6 +9986,7 @@ document.getElementById('unlockAll').onclick = () => { S.model.joints.forEach(j 
 document.getElementById('optPhys').onchange = e => togglePhys(e.target.checked);
 document.getElementById('optMu').onchange = e => setMu(+e.target.value);
 document.getElementById('optMuG').onchange = e => setMuG(+e.target.value);
+document.getElementById('optCor').onchange = e => setCor(+e.target.value);
 document.getElementById('optCtinfo').onchange = e => { S.opt.ctinfo = e.target.checked; draw(); };
 document.getElementById('optIc').onchange = e => { S.opt.ic = e.target.checked; draw(); };
 document.getElementById('optMkLim').onchange = e => { S.opt.mklim = e.target.checked; renderThetaMarks(); };

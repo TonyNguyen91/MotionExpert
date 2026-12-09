@@ -153,21 +153,28 @@ document.getElementById('rpm').oninput = e => document.getElementById('rpmOut').
 
 let last = 0, revAt = 0;
 // ===== Chạy vật lý thuần (không motor, có part trọng lực / lò xo) =====
-// Cùng mô hình gần tĩnh với khi có motor: mỗi bước con stepTo(θ, θ) kéo part ≤ PHYS_STEP về phía cân bằng (rơi tới khi được khâu / mate đỡ,
-// lò xo kéo về tư thế nghỉ). Nhịp bước con theo thời gian thực (PHYS_HZ, nhân tốc độ rpm/20), giải trong ngân sách FRAME_MS mỗi khung.
-// Part đứng yên vài bước liền → tự dừng và báo cân bằng; bước không giải được → dừng và báo.
+// Part tự do (không chốt / mate / rãnh) → động lực học thật (dynamics.js: vận tốc, gia tốc, va chạm xung lực, ma sát, hồi phục).
+// Part bị ràng buộc → mô hình gần tĩnh: mỗi bước con stepTo(θ, θ) kéo part ≤ PHYS_STEP về phía cân bằng, nhịp PHYS_HZ.
+// Tốc độ: rpm/20 = hệ số thời gian (20 = thời gian thật). Mọi part đứng yên → tự dừng và báo; bước không giải được → dừng và báo.
 const PHYS_HZ = 80;
 let physAcc = 0, physCalm = 0;
 function physTick(ts) {
-  const rpm = +document.getElementById('rpm').value || 20;
-  physAcc = Math.min(physAcc + Math.min(0.1, (ts - last) / 1000) * PHYS_HZ * rpm / 20, 12);
+  const rpm = +document.getElementById('rpm').value || 20, realDt = Math.min(0.05, (ts - last) / 1000);
+  if (!S.dyn || S.dyn.P !== S.pos) S.dyn = dynInit(S.pos) || false; // tạm dừng rồi chạy tiếp thì giữ vận tốc
+  if (S.dyn) {
+    const P0 = S.pos, res = dynTick(S.dyn, realDt, rpm / 20, FRAME_MS);
+    hitCheck(P0, S.theta, S.pos, S.theta, true);
+    if (res) { togglePlay(); toast(T(res === 'gone' ? 'toast_phys_gone' : 'toast_phys_rest')); } else collCheckStop();
+    afterMove(); return;
+  }
+  physAcc = Math.min(physAcc + realDt * PHYS_HZ * rpm / 20, 12);
   const t0 = performance.now(); let P = S.pos, fail = false;
   while (physAcc >= 1) {
     physAcc -= 1;
     const r = stepTo(S.model, S.cons, P, S.theta, S.theta, 1);
     if (!r) { fail = true; break; }
     let mv = 0; for (const id in r) if (P[id]) mv = Math.max(mv, Math.hypot(r[id].x - P[id].x, r[id].y - P[id].y));
-    hitCheck(P, S.theta, r, S.theta); P = r;
+    hitCheck(P, S.theta, r, S.theta, true); P = r;
     physCalm = mv < 1e-3 ? physCalm + 1 : 0;
     if (physCalm >= 3 || performance.now() - t0 > FRAME_MS) break;
   }
@@ -537,7 +544,7 @@ function serialize() {
     format: XCC_FORMAT, version: XCC_VERSION, app: 'MrT Motion Gen', units: 'mm',
     name: document.getElementById('projName').value.trim(), saved: new Date().toISOString(), view: S.view, options: S.opt,
     theta0: m.theta0, drive: m.drive, joints: m.joints.map(strip), links: m.links.map(strip), motors: m.motors, slots: m.slots,
-    sketch: m.sketch, features: m.features, compounds: m.compounds, mates: m.mates, measures: m.measures.map(strip), bg: m.bg, mu: m.mu, muG: m.muG, motorInf: m.motorInf || undefined, origSaved: m.origSaved || undefined, positions: m.positions && m.positions.length ? m.positions : undefined, synth: m.synth && (m.synth.poses.length || (m.synth.pivots || []).length) ? m.synth : undefined,
+    sketch: m.sketch, features: m.features, compounds: m.compounds, mates: m.mates, measures: m.measures.map(strip), bg: m.bg, mu: m.mu, muG: m.muG, cor: m.cor, motorInf: m.motorInf || undefined, origSaved: m.origSaved || undefined, positions: m.positions && m.positions.length ? m.positions : undefined, synth: m.synth && (m.synth.poses.length || (m.synth.pivots || []).length) ? m.synth : undefined,
   }, (k, v) => k[0] === '_' ? undefined : v);
 }
 let dlCap;
@@ -560,7 +567,7 @@ function openProjectText(txt, fname) {
   if (!d || !Array.isArray(d.joints) || (d.format && d.format !== XCC_FORMAT)) { toast(T('toast_badfile')); return; }
   let m;
   try {
-    if (Array.isArray(d.links)) m = { theta0: +d.theta0 || 0, joints: d.joints, links: d.links, motors: d.motors || [], slots: d.slots, shapes: d.shapes, sketch: d.sketch, features: d.features, compounds: d.compounds, mates: d.mates, measures: d.measures, drive: d.drive, bg: d.bg, synth: d.synth, mu: d.mu, muG: d.muG, motorInf: !!d.motorInf, origSaved: !!d.origSaved, positions: Array.isArray(d.positions) ? d.positions : [] };
+    if (Array.isArray(d.links)) m = { theta0: +d.theta0 || 0, joints: d.joints, links: d.links, motors: d.motors || [], slots: d.slots, shapes: d.shapes, sketch: d.sketch, features: d.features, compounds: d.compounds, mates: d.mates, measures: d.measures, drive: d.drive, bg: d.bg, synth: d.synth, mu: d.mu, muG: d.muG, cor: d.cor, motorInf: !!d.motorInf, origSaved: !!d.origSaved, positions: Array.isArray(d.positions) ? d.positions : [] };
     else m = convertLegacy({ joints: d.joints.map(j => ({ ...j, p: j.p || [], lock: j.lock || {} })) });
   } catch (e) { toast(T('toast_badfile')); return; }
   if (d.options) for (const k of ['dims', 'trace', 'snap', 'infer', 'coll', 'collstop', 'ic', 'ctinfo']) if (k in d.options) { S.opt[k] = !!d.options[k]; const el = document.getElementById('opt' + k[0].toUpperCase() + k.slice(1)); if (el) el.checked = S.opt[k]; }
@@ -592,6 +599,7 @@ document.getElementById('unlockAll').onclick = () => { S.model.joints.forEach(j 
 document.getElementById('optPhys').onchange = e => togglePhys(e.target.checked);
 document.getElementById('optMu').onchange = e => setMu(+e.target.value);
 document.getElementById('optMuG').onchange = e => setMuG(+e.target.value);
+document.getElementById('optCor').onchange = e => setCor(+e.target.value);
 document.getElementById('optCtinfo').onchange = e => { S.opt.ctinfo = e.target.checked; draw(); };
 document.getElementById('optIc').onchange = e => { S.opt.ic = e.target.checked; draw(); };
 document.getElementById('optMkLim').onchange = e => { S.opt.mklim = e.target.checked; renderThetaMarks(); };

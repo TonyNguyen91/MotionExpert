@@ -327,7 +327,7 @@ function solveLM(cons, start, opts) {
     const JtJ = Array.from({ length: n }, () => new Array(n).fill(0)), Jtr = new Array(n).fill(0);
     for (const { r, g } of cur.rows) for (const [i, vi] of g) { Jtr[i] += vi * r; for (const [k, vk] of g) JtJ[i][k] += vi * vk; }
     let improved = false;
-    for (let tries = 0; tries < 8; tries++) {
+    for (let tries = 0; tries < 10; tries++) { // 10 lần (λ tới ~1e2): bước Gauss–Newton vượt quá do cong của ràng buộc khi lực mềm yếu (part ghim 1 chốt ở xa trọng tâm)
       const A = JtJ.map((rw, i) => rw.map((v, k) => i === k ? v + lam * (v + 1e-9) + 1e-12 : v));
       const dx = linsolve(A, Jtr.map(v => -v));
       if (!dx) { lam *= 10; continue; }

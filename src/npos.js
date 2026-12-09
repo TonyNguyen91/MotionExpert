@@ -27,13 +27,13 @@ S.touchPrev = {};
 const hitParts = () => S.model.links.filter(L => L.kind === 'body' && !L.hitSaved);
 function touchSet(P) { const s = new Set(); for (const o of collAt(P, false)) { s.add(o.a); s.add(o.b); } return s; }
 function hitInit() { S.touchPrev = {}; const ps = hitParts(); if (!ps.length) return; const t = touchSet(S.pos); for (const L of ps) S.touchPrev[L.id] = t.has(L.id); }
-function hitCheck(P0, th0, P1, th1) {
+function hitCheck(P0, th0, P1, th1, noRefine) { // noRefine: chạy vật lý thuần (θ không đổi) → lấy luôn tư thế P1
   const ps = hitParts().filter(L => L.id in S.touchPrev); if (!ps.length) return;
   const t1 = touchSet(P1);
   for (const L of ps) {
     const now = t1.has(L.id), was = S.touchPrev[L.id]; S.touchPrev[L.id] = now; if (!now || was) continue;
     let a = { P: P0, th: th0 }, b = { P: P1, th: th1 }; // chia đôi: a chưa chạm, b đã chạm
-    for (let k = 0; k < 6; k++) { const tm = (a.th + b.th) / 2, Q = stepTo(S.model, S.cons, a.P, a.th, tm, 1 * D2R); if (!Q) break; if (touchSet(Q).has(L.id)) b = { P: Q, th: tm }; else a = { P: Q, th: tm }; }
+    for (let k = 0; k < (noRefine ? 0 : 6); k++) { const tm = (a.th + b.th) / 2, Q = stepTo(S.model, S.cons, a.P, a.th, tm, 1 * D2R); if (!Q) break; if (touchSet(Q).has(L.id)) b = { P: Q, th: tm }; else a = { P: Q, th: tm }; }
     const m = S.model, num = Math.max(0, ...(m.positions || []).map(q => +((/^Va chạm (\d+)/.exec(q.name) || [])[1] || 0))) + 1, nm = 'Va chạm ' + num;
     m.positions = m.positions || []; const pos = {}; for (const id in b.P) pos[id] = [+b.P[id].x.toFixed(6), +b.P[id].y.toFixed(6)];
     m.positions.push({ id: uid('np'), name: nm, theta: b.th, pos, hit: L.id }); L.hitSaved = true;
