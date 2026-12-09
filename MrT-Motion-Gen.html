@@ -2152,7 +2152,7 @@ const I18N = {
     toast_reverse: 'Đến vị trí giới hạn, đảo chiều', toast_cant: 'Không lắp được với giá trị này, đã giữ giá trị cũ',
     toast_locked: 'Gối này đã khóa vị trí', toast_lockp: 'Đã khóa vị trí mọi gối', toast_lockd: 'Đã khóa chiều dài mọi khâu', toast_unlock: 'Đã mở khóa tất cả',
     toast_cleared: 'Đã xóa toàn bộ cơ cấu', confirm_clear: 'Bấm lần nữa để xóa hết', confirm_open: 'Dự án chưa lưu. Chọn lại file để mở và bỏ thay đổi',
-    toast_nomove: 'Cơ cấu chưa chạy được: cần gối cố định và motor', toast_motor_set: 'Đã gắn motor tại {j}, dẫn khâu {l}', toast_cantflip: 'Chỉ đảo nhánh được khớp nối hai khâu thanh',
+    toast_nomove: 'Cơ cấu chưa chạy được: cần gối cố định và motor (hoặc part có trọng lực / lò xo)', toast_phys_rest: 'Part đã đứng yên ở vị trí cân bằng (trọng lực / lò xo)', toast_phys_fail: 'Dừng: không giải tiếp được chuyển động của part (bị chặn)', toast_motor_set: 'Đã gắn motor tại {j}, dẫn khâu {l}', toast_cantflip: 'Chỉ đảo nhánh được khớp nối hai khâu thanh',
     toast_merged: 'Đã nối {a} vào {b}', toast_sameLink: 'Hai khớp cùng một khâu, không nối được', toast_slotted: 'Đã gắn {j} vào rãnh {s}', toast_pinned: 'Đã ghim {j} lên khâu {l}',
     toast_shape_on: 'Đã hợp nhất hình vào khâu {l} · chuột phải để đổi', toast_split: 'Đã tách khớp', toast_bg: 'Đã chèn ảnh nền · kéo để căn, khóa khi xong',
     toast_undo: 'Đã hoàn tác', toast_redo: 'Đã làm lại', toast_cylmotor: 'Xi lanh {l} giờ là motor đẩy',
@@ -2255,7 +2255,7 @@ const I18N = {
     toast_reverse: 'Limit position reached, reversing', toast_cant: 'Cannot assemble with this value; kept the old one',
     toast_locked: 'This pivot position is locked', toast_lockp: 'All pivots locked', toast_lockd: 'All link lengths locked', toast_unlock: 'Everything unlocked',
     toast_cleared: 'Mechanism cleared', confirm_clear: 'Click again to clear everything', confirm_open: 'Unsaved changes. Choose the file again to open it and discard them',
-    toast_nomove: 'Not runnable yet: add a fixed pivot and a motor', toast_motor_set: 'Motor set at {j}, driving link {l}', toast_cantflip: 'Only a joint between two bars can be flipped',
+    toast_nomove: 'Not runnable yet: add a fixed pivot and a motor (or a part with gravity / spring)', toast_phys_rest: 'Parts have come to rest at equilibrium (gravity / spring)', toast_phys_fail: 'Stopped: the part motion cannot be solved further (blocked)', toast_motor_set: 'Motor set at {j}, driving link {l}', toast_cantflip: 'Only a joint between two bars can be flipped',
     toast_merged: 'Joined {a} to {b}', toast_sameLink: 'Both joints are on the same link', toast_slotted: '{j} now rides in slot {s}', toast_pinned: '{j} pinned onto link {l}',
     toast_shape_on: 'Shape merged into link {l} · right-click to change', toast_split: 'Joint split', toast_bg: 'Image inserted · drag to align, lock when done',
     toast_undo: 'Undone', toast_redo: 'Redone', toast_cylmotor: 'Cylinder {l} is now a driving motor',
@@ -2522,7 +2522,9 @@ function redo() { if (!S.redo.length) return; if (S.playing) togglePlay(); S.und
 function updateUndoBtns() { document.getElementById('undo').disabled = !S.undo.length; document.getElementById('redo').disabled = !S.redo.length; }
 
 // ----- tư thế thiết kế -----
-const isRunnable = () => S.model.motors.length && S.model.links.length;
+// chạy được khi có motor, hoặc không motor nhưng có part trọng lực / lò xo (mô phỏng vật lý thuần: part rơi / về lò xo theo thời gian)
+const physOnly = () => !S.model.motors.length && typeof hasPhysParts === 'function' && hasPhysParts(S.model);
+const isRunnable = () => S.model.links.length && (S.model.motors.length || physOnly());
 function commitPose() {
   for (const j of S.model.joints) if (S.pos[j.id]) { j.x = S.pos[j.id].x; j.y = S.pos[j.id].y; }
   S.model.theta0 = S.theta;
@@ -5071,7 +5073,7 @@ function physPrep() {
 }
 // thả cho part rơi / về lò xo tới khi đứng yên ở tư thế hiện tại (không đổi góc motor)
 function physSettle() {
-  if (!hasPhysParts(S.model)) return;
+  if (!hasPhysParts(S.model) || !S.model.motors.length) return; // không motor: giữ tư thế vẽ, bấm Chạy mới cho part rơi / về lò xo (physTick)
   for (let i = 0; i < 120; i++) {
     const r = stepTo(S.model, S.cons, S.pos, S.theta, S.theta, 1); if (!r) break;
     let mv = 0; for (const id in r) if (S.pos[id]) mv = Math.max(mv, Math.hypot(r[id].x - S.pos[id].x, r[id].y - S.pos[id].y));
@@ -9268,7 +9270,7 @@ function renderDock() {
   document.getElementById('thetaOut').textContent = thetaDeg().toFixed(1) + '°';
   document.getElementById('limitSw').setAttribute('aria-checked', lim.on);
   document.getElementById('reverse').setAttribute('aria-pressed', !!m.drive.reverse);
-  for (const id of ['play', 'stop', 'reverse', 'limitSw', 'limMin', 'limMax']) document.getElementById(id).disabled = !has;
+  for (const id of ['play', 'stop', 'reverse', 'limitSw', 'limMin', 'limMax']) document.getElementById(id).disabled = id === 'play' || id === 'stop' ? !isRunnable() : !has; // không motor nhưng có part trọng lực / lò xo vẫn chạy được (vật lý thuần)
   // ô nhập, biên độ, chiều quay, mặt đồng hồ mini, vạch chia
   const dm = rangeEl.closest('.dmotor'); dm.dataset.on = lim.on;
   for (const [id, v] of [['limMin', lim.min], ['limMax', lim.max]]) { const inp = document.getElementById(id); if (document.activeElement !== inp) inp.value = has ? +v.toFixed(1) : ''; }
@@ -9386,6 +9388,31 @@ function hideSpeed() { speedPop.hidden = true; document.getElementById('speedBtn
 document.getElementById('rpm').oninput = e => document.getElementById('rpmOut').textContent = e.target.value + ' rpm';
 
 let last = 0, revAt = 0;
+// ===== Chạy vật lý thuần (không motor, có part trọng lực / lò xo) =====
+// Cùng mô hình gần tĩnh với khi có motor: mỗi bước con stepTo(θ, θ) kéo part ≤ PHYS_STEP về phía cân bằng (rơi tới khi được khâu / mate đỡ,
+// lò xo kéo về tư thế nghỉ). Nhịp bước con theo thời gian thực (PHYS_HZ, nhân tốc độ rpm/20), giải trong ngân sách FRAME_MS mỗi khung.
+// Part đứng yên vài bước liền → tự dừng và báo cân bằng; bước không giải được → dừng và báo.
+const PHYS_HZ = 80;
+let physAcc = 0, physCalm = 0;
+function physTick(ts) {
+  const rpm = +document.getElementById('rpm').value || 20;
+  physAcc = Math.min(physAcc + Math.min(0.1, (ts - last) / 1000) * PHYS_HZ * rpm / 20, 12);
+  const t0 = performance.now(); let P = S.pos, fail = false;
+  while (physAcc >= 1) {
+    physAcc -= 1;
+    const r = stepTo(S.model, S.cons, P, S.theta, S.theta, 1);
+    if (!r) { fail = true; break; }
+    let mv = 0; for (const id in r) if (P[id]) mv = Math.max(mv, Math.hypot(r[id].x - P[id].x, r[id].y - P[id].y));
+    hitCheck(P, S.theta, r, S.theta); P = r;
+    physCalm = mv < 1e-3 ? physCalm + 1 : 0;
+    if (physCalm >= 3 || performance.now() - t0 > FRAME_MS) break;
+  }
+  S.pos = P;
+  if (fail) { togglePlay(); toast(T('toast_phys_fail')); }
+  else if (physCalm >= 3) { togglePlay(); toast(T('toast_phys_rest')); }
+  else collCheckStop();
+  afterMove();
+}
 function togglePlay() {
   if (!S.playing && !isRunnable()) { toast(T('toast_nomove')); return; }
   if (!S.playing) { saveOriginal(); hitInit(); } // lần chạy đầu: chụp "Original"; ghi trạng thái chạm của các MP để bắt lần va chạm đầu
@@ -9397,12 +9424,14 @@ function togglePlay() {
   S.lastCur = null;
   if (S.playing) { mmSingleInit(); const w = mmLimitCheck(); if (w) toast(w, 7000); }
   if (S.playing) { const c = collNow(), ph = physPairs(); collWas = !!(c && c.list.some(o => !isContact(o, ph))); }
+  physAcc = 0; physCalm = 0;
   last = 0; if (S.playing) requestAnimationFrame(tick);
 }
 document.getElementById('play').onclick = togglePlay;
 const FRAME_MS = 10; // thời gian giải tối đa mỗi khung hình (để còn chỗ cho vẽ, giữ ~60 khung/giây)
 function tick(ts) {
   if (!S.playing) return;
+  if (last && physOnly()) { physTick(ts); last = ts; if (S.playing) requestAnimationFrame(tick); return; }
   if (last) {
     const rpm = +document.getElementById('rpm').value || 20, lim = S.model.drive.limit;
     let dDeg = Math.min(rpm * 6 * (ts - last) / 1000, 6) * S.dir;

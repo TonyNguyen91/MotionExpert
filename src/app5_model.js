@@ -122,7 +122,9 @@ function redo() { if (!S.redo.length) return; if (S.playing) togglePlay(); S.und
 function updateUndoBtns() { document.getElementById('undo').disabled = !S.undo.length; document.getElementById('redo').disabled = !S.redo.length; }
 
 // ----- tư thế thiết kế -----
-const isRunnable = () => S.model.motors.length && S.model.links.length;
+// chạy được khi có motor, hoặc không motor nhưng có part trọng lực / lò xo (mô phỏng vật lý thuần: part rơi / về lò xo theo thời gian)
+const physOnly = () => !S.model.motors.length && typeof hasPhysParts === 'function' && hasPhysParts(S.model);
+const isRunnable = () => S.model.links.length && (S.model.motors.length || physOnly());
 function commitPose() {
   for (const j of S.model.joints) if (S.pos[j.id]) { j.x = S.pos[j.id].x; j.y = S.pos[j.id].y; }
   S.model.theta0 = S.theta;

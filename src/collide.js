@@ -309,7 +309,7 @@ function physPrep() {
 }
 // thả cho part rơi / về lò xo tới khi đứng yên ở tư thế hiện tại (không đổi góc motor)
 function physSettle() {
-  if (!hasPhysParts(S.model)) return;
+  if (!hasPhysParts(S.model) || !S.model.motors.length) return; // không motor: giữ tư thế vẽ, bấm Chạy mới cho part rơi / về lò xo (physTick)
   for (let i = 0; i < 120; i++) {
     const r = stepTo(S.model, S.cons, S.pos, S.theta, S.theta, 1); if (!r) break;
     let mv = 0; for (const id in r) if (S.pos[id]) mv = Math.max(mv, Math.hypot(r[id].x - S.pos[id].x, r[id].y - S.pos[id].y));

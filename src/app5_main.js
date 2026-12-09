@@ -34,7 +34,7 @@ function renderDock() {
   document.getElementById('thetaOut').textContent = thetaDeg().toFixed(1) + '°';
   document.getElementById('limitSw').setAttribute('aria-checked', lim.on);
   document.getElementById('reverse').setAttribute('aria-pressed', !!m.drive.reverse);
-  for (const id of ['play', 'stop', 'reverse', 'limitSw', 'limMin', 'limMax']) document.getElementById(id).disabled = !has;
+  for (const id of ['play', 'stop', 'reverse', 'limitSw', 'limMin', 'limMax']) document.getElementById(id).disabled = id === 'play' || id === 'stop' ? !isRunnable() : !has; // không motor nhưng có part trọng lực / lò xo vẫn chạy được (vật lý thuần)
   // ô nhập, biên độ, chiều quay, mặt đồng hồ mini, vạch chia
   const dm = rangeEl.closest('.dmotor'); dm.dataset.on = lim.on;
   for (const [id, v] of [['limMin', lim.min], ['limMax', lim.max]]) { const inp = document.getElementById(id); if (document.activeElement !== inp) inp.value = has ? +v.toFixed(1) : ''; }
@@ -152,6 +152,31 @@ function hideSpeed() { speedPop.hidden = true; document.getElementById('speedBtn
 document.getElementById('rpm').oninput = e => document.getElementById('rpmOut').textContent = e.target.value + ' rpm';
 
 let last = 0, revAt = 0;
+// ===== Chạy vật lý thuần (không motor, có part trọng lực / lò xo) =====
+// Cùng mô hình gần tĩnh với khi có motor: mỗi bước con stepTo(θ, θ) kéo part ≤ PHYS_STEP về phía cân bằng (rơi tới khi được khâu / mate đỡ,
+// lò xo kéo về tư thế nghỉ). Nhịp bước con theo thời gian thực (PHYS_HZ, nhân tốc độ rpm/20), giải trong ngân sách FRAME_MS mỗi khung.
+// Part đứng yên vài bước liền → tự dừng và báo cân bằng; bước không giải được → dừng và báo.
+const PHYS_HZ = 80;
+let physAcc = 0, physCalm = 0;
+function physTick(ts) {
+  const rpm = +document.getElementById('rpm').value || 20;
+  physAcc = Math.min(physAcc + Math.min(0.1, (ts - last) / 1000) * PHYS_HZ * rpm / 20, 12);
+  const t0 = performance.now(); let P = S.pos, fail = false;
+  while (physAcc >= 1) {
+    physAcc -= 1;
+    const r = stepTo(S.model, S.cons, P, S.theta, S.theta, 1);
+    if (!r) { fail = true; break; }
+    let mv = 0; for (const id in r) if (P[id]) mv = Math.max(mv, Math.hypot(r[id].x - P[id].x, r[id].y - P[id].y));
+    hitCheck(P, S.theta, r, S.theta); P = r;
+    physCalm = mv < 1e-3 ? physCalm + 1 : 0;
+    if (physCalm >= 3 || performance.now() - t0 > FRAME_MS) break;
+  }
+  S.pos = P;
+  if (fail) { togglePlay(); toast(T('toast_phys_fail')); }
+  else if (physCalm >= 3) { togglePlay(); toast(T('toast_phys_rest')); }
+  else collCheckStop();
+  afterMove();
+}
 function togglePlay() {
   if (!S.playing && !isRunnable()) { toast(T('toast_nomove')); return; }
   if (!S.playing) { saveOriginal(); hitInit(); } // lần chạy đầu: chụp "Original"; ghi trạng thái chạm của các MP để bắt lần va chạm đầu
@@ -163,12 +188,14 @@ function togglePlay() {
   S.lastCur = null;
   if (S.playing) { mmSingleInit(); const w = mmLimitCheck(); if (w) toast(w, 7000); }
   if (S.playing) { const c = collNow(), ph = physPairs(); collWas = !!(c && c.list.some(o => !isContact(o, ph))); }
+  physAcc = 0; physCalm = 0;
   last = 0; if (S.playing) requestAnimationFrame(tick);
 }
 document.getElementById('play').onclick = togglePlay;
 const FRAME_MS = 10; // thời gian giải tối đa mỗi khung hình (để còn chỗ cho vẽ, giữ ~60 khung/giây)
 function tick(ts) {
   if (!S.playing) return;
+  if (last && physOnly()) { physTick(ts); last = ts; if (S.playing) requestAnimationFrame(tick); return; }
   if (last) {
     const rpm = +document.getElementById('rpm').value || 20, lim = S.model.drive.limit;
     let dDeg = Math.min(rpm * 6 * (ts - last) / 1000, 6) * S.dir;
