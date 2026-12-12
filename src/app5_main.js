@@ -213,13 +213,16 @@ function togglePlay() {
   last = 0; if (S.playing) requestAnimationFrame(tick);
 }
 document.getElementById('play').onclick = togglePlay;
+const DYN_BUDGET = 9; // ms động lực học mỗi khung ở chế độ lai
 const FRAME_MS = 10; // thời gian giải tối đa mỗi khung hình (để còn chỗ cho vẽ, giữ ~60 khung/giây)
 function tick(ts) {
   if (!S.playing) return;
   if (last && physOnly()) { physTick(ts); last = ts; if (S.playing) requestAnimationFrame(tick); return; }
   if (last) {
     const rpm = +document.getElementById('rpm').value || 20, lim = S.model.drive.limit;
-    let dDeg = Math.min(rpm * 6 * (ts - last) / 1000, 6) * S.dir;
+    // chế độ lai: thời gian mô phỏng của khung co lại khi động lực học không kịp (D.cost ms/bước con) → motor và bi cùng chậm, không lệch nhau
+    const hd = dynMotorOn() && S.dyn && S.dyn.P === S.pos && S.dyn.cost, rdt = Math.min(0.05, (ts - last) / 1000), dsc = hd ? Math.min(1, DYN_BUDGET / hd * DYN_DT / rdt) : 1;
+    let dDeg = Math.min(rpm * 6 * rdt * dsc, 6) * S.dir;
     let cur = thetaDeg(); if (lim.on && S.an && S.an.full && S.lastCur != null) cur += 360 * Math.round((S.lastCur - cur) / 360); // biên 360° ≡ 0°: giữ liên tục với khung trước
     let target = cur + dDeg, bounce = false;
     if (lim.on) {
@@ -230,11 +233,18 @@ function tick(ts) {
     const base = S.theta - cur * D2R, sc = mmSingleClamp(base + target * D2R - S.theta), goal = S.theta + sc.d; // motor 'một lần' dừng ở cuối hành trình
     // giải từng bước ≤ 2° trong ngân sách FRAME_MS: va chạm nặng thì motor chậm lại một chút thay vì đứng hình
     const t0 = performance.now(); let P = S.pos, th = S.theta, fail = false; S.jamInfo = null;
+    // chế độ lai: part tự do (bi…) chạy động lực học thật, phần động học chỉ giải cơ cấu (part động giữ cố định trong bước này)
+    const hyb = dynMotorOn() && (S.dyn && S.dyn.P === S.pos ? S.dyn : (S.dyn = dynInit(S.pos) || false)), K = hyb && kinModel(S.pos), P0 = S.pos;
     while (Math.abs(goal - th) > 1e-9) {
-      const nx = th + Math.sign(goal - th) * Math.min(2 * D2R, Math.abs(goal - th)), r = stepTo(S.model, S.cons, P, th, nx, 2 * D2R) || stepForced(S.model, S.cons, P, th, nx, 2 * D2R) || stepIgnoringJam(P, th, nx, 2 * D2R);
+      const nx = th + Math.sign(goal - th) * Math.min(2 * D2R, Math.abs(goal - th)), r = hyb ? stepTo(K.model, K.cons, P, th, nx, 2 * D2R) : stepTo(S.model, S.cons, P, th, nx, 2 * D2R) || stepForced(S.model, S.cons, P, th, nx, 2 * D2R) || stepIgnoringJam(P, th, nx, 2 * D2R);
       if (!r) { fail = true; break; }
-      hitCheck(P, th, r, nx); // MP vừa va chạm lần đầu → lưu vị trí "Va chạm N"
+      if (!hyb) hitCheck(P, th, r, nx); // MP vừa va chạm lần đầu → lưu vị trí "Va chạm N"
       P = r; th = nx; if (performance.now() - t0 > FRAME_MS) break;
+    }
+    if (hyb) { // động lực học cho đúng khoảng thời gian ứng với góc motor đã đi (motor chậm lại vì quá ngân sách thì bi cũng chậm theo)
+      const rt = Math.abs(dDeg) > 1e-9 ? Math.min(1, Math.abs(th - S.theta) * R2D / Math.abs(dDeg)) : 1, T = rdt * dsc * (fail ? 1 : rt);
+      const Q = dynHybrid(hyb, P0, P, T, DYN_BUDGET); hitCheck(P0, S.theta, Q, th, true); P = Q;
+      if (fail) { S.pos = P; hyb.P = P; } // cơ cấu kẹt: bi vẫn chuyển động trong khung này
     }
     if (th !== S.theta && fail && S.jamInfo) { mmSingleAdvance(th - S.theta); S.pos = P; S.theta = th; } // đã đi được một đoạn rồi mới kẹt → chạy tiếp nhánh kẹt bên dưới
     if (th !== S.theta && !(fail && S.jamInfo)) {
@@ -559,7 +569,7 @@ function serialize() {
     format: XCC_FORMAT, version: XCC_VERSION, app: 'MrT Motion Gen', appVersion: APP_VERSION, units: 'mm',
     name: document.getElementById('projName').value.trim(), saved: new Date().toISOString(), view: S.view, options: S.opt,
     theta0: m.theta0, drive: m.drive, joints: m.joints.map(strip), links: m.links.map(strip), motors: m.motors, slots: m.slots,
-    sketch: m.sketch, features: m.features, compounds: m.compounds, mates: m.mates, measures: m.measures.map(strip), bg: m.bg, mu: m.mu, muG: m.muG, cor: m.cor, motorInf: m.motorInf || undefined, origSaved: m.origSaved || undefined, positions: m.positions && m.positions.length ? m.positions : undefined, synth: m.synth && (m.synth.poses.length || (m.synth.pivots || []).length) ? m.synth : undefined,
+    sketch: m.sketch, features: m.features, compounds: m.compounds, mates: m.mates, measures: m.measures.map(strip), bg: m.bg, mu: m.mu, muG: m.muG, cor: m.cor, dynMotor: m.dynMotor === false ? false : undefined, motorInf: m.motorInf || undefined, origSaved: m.origSaved || undefined, positions: m.positions && m.positions.length ? m.positions : undefined, synth: m.synth && (m.synth.poses.length || (m.synth.pivots || []).length) ? m.synth : undefined,
   }, (k, v) => k[0] === '_' ? undefined : v);
 }
 let dlCap;
@@ -582,7 +592,7 @@ function openProjectText(txt, fname) {
   if (!d || !Array.isArray(d.joints) || (d.format && d.format !== XCC_FORMAT)) { toast(T('toast_badfile')); return; }
   let m;
   try {
-    if (Array.isArray(d.links)) m = { theta0: +d.theta0 || 0, joints: d.joints, links: d.links, motors: d.motors || [], slots: d.slots, shapes: d.shapes, sketch: d.sketch, features: d.features, compounds: d.compounds, mates: d.mates, measures: d.measures, drive: d.drive, bg: d.bg, synth: d.synth, mu: d.mu, muG: d.muG, cor: d.cor, motorInf: !!d.motorInf, origSaved: !!d.origSaved, positions: Array.isArray(d.positions) ? d.positions : [] };
+    if (Array.isArray(d.links)) m = { theta0: +d.theta0 || 0, joints: d.joints, links: d.links, motors: d.motors || [], slots: d.slots, shapes: d.shapes, sketch: d.sketch, features: d.features, compounds: d.compounds, mates: d.mates, measures: d.measures, drive: d.drive, bg: d.bg, synth: d.synth, mu: d.mu, muG: d.muG, cor: d.cor, dynMotor: d.dynMotor === false ? false : undefined, motorInf: !!d.motorInf, origSaved: !!d.origSaved, positions: Array.isArray(d.positions) ? d.positions : [] };
     else m = convertLegacy({ joints: d.joints.map(j => ({ ...j, p: j.p || [], lock: j.lock || {} })) });
   } catch (e) { toast(T('toast_badfile')); return; }
   if (d.options) for (const k of ['dims', 'trace', 'snap', 'infer', 'coll', 'collstop', 'ic', 'ctinfo']) if (k in d.options) { S.opt[k] = !!d.options[k]; const el = document.getElementById('opt' + k[0].toUpperCase() + k.slice(1)); if (el) el.checked = S.opt[k]; }
@@ -615,6 +625,7 @@ document.getElementById('optPhys').onchange = e => togglePhys(e.target.checked);
 document.getElementById('optMu').onchange = e => setMu(+e.target.value);
 document.getElementById('optMuG').onchange = e => setMuG(+e.target.value);
 document.getElementById('optCor').onchange = e => setCor(+e.target.value);
+document.getElementById('optDynMotor').onchange = e => setDynMotor(e.target.checked);
 document.getElementById('optCtinfo').onchange = e => { S.opt.ctinfo = e.target.checked; draw(); };
 document.getElementById('optIc').onchange = e => { S.opt.ic = e.target.checked; draw(); };
 document.getElementById('optMkLim').onchange = e => { S.opt.mklim = e.target.checked; renderThetaMarks(); };

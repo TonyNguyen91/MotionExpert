@@ -220,9 +220,9 @@ function rebuild(opts = {}) {
   S.pos = designMap(S.model); S.theta = S.model.theta0;
   syncOwnedSketch(); solveSketch();
   S.cons.push(...contactCons());
-  physPrep(); physSettle();
-  S.jamLog = []; S.jamInfo = null;
-  S.an = analyzeMech(S.model, S.cons, S.pos, S.theta);
+  physPrep(); const hyb = dynMotorOn(); if (!hyb) physSettle(); // chế độ lai: part tự do giữ tư thế vẽ, bấm Chạy mới rơi (động lực học)
+  S.jamLog = []; S.jamInfo = null; S.dyn = null;
+  { const K = hyb ? kinModel(S.pos) : null; S.an = K ? analyzeMech(K.model, K.cons, S.pos, S.theta) : analyzeMech(S.model, S.cons, S.pos, S.theta); } // lai: quét chỉ cơ cấu, part động đứng yên
   S.an.jams = S.jamLog; S.jamLog = null;
   clampLimit();
   if (!opts.noUndo) { pushUndo(); }

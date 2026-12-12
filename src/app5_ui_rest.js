@@ -296,6 +296,7 @@ function renderAnalysis() {
   { const el = document.getElementById('optMu'); if (document.activeElement !== el) el.value = mu(); }
   { const el = document.getElementById('optMuG'); if (document.activeElement !== el) el.value = muG(); }
   { const el = document.getElementById('optCor'); if (document.activeElement !== el) el.value = corE(); }
+  document.getElementById('optDynMotor').checked = S.model.dynMotor !== false;
   dl.innerHTML = rows;
   const free = a.dof - m.motors.length, lim = m.drive.limit;
   st.dataset.fd = m.motors.length && free > 0 ? '1' : ''; st.title = st.dataset.fd ? T('fd_tip') : ''; renderFreeDof();
