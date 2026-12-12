@@ -78,14 +78,14 @@ function collSDF(g, nx, ny, h) {
 // → hàm luôn hữu hạn, đạo hàm số trong solveLM không ra NaN khi điểm vừa rời lưới
 function collSdAt(B, u, v) {
   const x = (u - B.u0) / B.h - .5, y = (v - B.v0) / B.h - .5, mx = B.nx - 1.000001, my = B.ny - 1.000001;
-  const cx = Math.min(mx, Math.max(0, x)), cy = Math.min(my, Math.max(0, y)), out = Math.hypot(x - cx, y - cy) * B.h;
+  const cx = Math.min(mx, Math.max(0, x)), cy = Math.min(my, Math.max(0, y)), ox = x - cx, oy = y - cy, out = ox || oy ? Math.hypot(ox, oy) * B.h : 0; // trong lưới: bỏ Math.hypot (chậm)
   const i = Math.floor(cx), j = Math.floor(cy), fx = cx - i, fy = cy - j, k = j * B.nx + i, sd = B.sd;
   return (sd[k] * (1 - fx) + sd[k + 1] * fx) * (1 - fy) + (sd[k + B.nx] * (1 - fx) + sd[k + B.nx + 1] * fx) * fy + out;
 }
 // như collSdAt nhưng trả thêm gradient theo (u, v) cục bộ: [sd, gu, gv]
 function collSdGrad(B, u, v) {
   const x = (u - B.u0) / B.h - .5, y = (v - B.v0) / B.h - .5, mx = B.nx - 1.000001, my = B.ny - 1.000001;
-  const cx = Math.min(mx, Math.max(0, x)), cy = Math.min(my, Math.max(0, y)), ox = x - cx, oy = y - cy, od = Math.hypot(ox, oy);
+  const cx = Math.min(mx, Math.max(0, x)), cy = Math.min(my, Math.max(0, y)), ox = x - cx, oy = y - cy, od = ox || oy ? Math.hypot(ox, oy) : 0;
   const i = Math.floor(cx), j = Math.floor(cy), fx = cx - i, fy = cy - j, k = j * B.nx + i, sd = B.sd, n = B.nx;
   const a = sd[k], b = sd[k + 1], c = sd[k + n], d = sd[k + n + 1];
   let gu = cx === x ? ((b - a) * (1 - fy) + (d - c) * fy) / B.h : 0, gv = cy === y ? ((c - a) * (1 - fx) + (d - b) * fx) / B.h : 0;
@@ -122,36 +122,44 @@ const isPhysPair = (A, B) => getL(A.id).kind === 'body' || getL(B.id).kind === '
 function ctRowsFn(A, B, LA, LB) {
   const fa = [LA.joints[0], LA.joints[1]], fb = [LB.joints[0], LB.joints[1]], nA = A.samp.length / 2;
   const mA = A.h / 2, mB = B.h / 2; // điểm biên nằm trong thân ~nửa ô → tiếp xúc khi cách thân kia nửa ô
-  const one = (S0, f0, S1, f1, i, m) => { const u = S0.samp[2 * i], v = S0.samp[2 * i + 1], w = toWorld(f0, { u, v }), l = toLocal(f1, w); return m - collSdAt(S1, l.u, l.v); };
+  // = m − collSdAt(S1, toLocal(f1, toWorld(f0, điểm i))), viết thẳng phép tính (cùng thứ tự) để khỏi cấp phát đối tượng
+  const one = (S0, f0, S1, f1, i, m) => { const u = S0.samp[2 * i], v = S0.samp[2 * i + 1], x = f0.ox + u * f0.ex - v * f0.ey - f1.ox, y = f0.oy + u * f0.ey + v * f0.ex - f1.oy; return m - collSdAt(S1, x * f1.ex + y * f1.ey, -x * f1.ey + y * f1.ex); };
   // phần dư trơn (softplus, độ mềm CT_S): không có điểm gãy ở 0 → LM không bị kẹt khi điểm mẫu bật/tắt
-  let near = null, ref = null;
+  const scA = {}, scB = {}; // trạng thái quét theo từng chiều (A trong B, B trong A), xem ctScan
+  let near = null, ref = null, xr = null; // xr: {x lúc quét, khoảng cách tới tâm xoay pc} của từng điểm gần
   // dời ngưỡng CT_SHIFT: tại điểm vừa chạm (x = 0) phần dư ≈ 0.001 thay vì CT_S·ln2 ≈ 0.014 — tiếp xúc theo cả một cạnh (hàng chục điểm)
   // không còn “đẩy” tranh với ràng buộc cứng làm khâu căng quá dung sai; vẫn trong mức lấn cho phép 0.1 mm
   const sp = x => (x -= CT_SHIFT) > 0 ? x + CT_S * Math.log1p(Math.exp(-x / CT_S)) : CT_S * Math.log1p(Math.exp(x / CT_S));
   const sig = x => 1 / (1 + Math.exp(-(x - CT_SHIFT) / CT_S)); // sp'(x)
   // đạo hàm giải tích của x = m − sd_T(điểm mẫu của S0 trong hệ T) theo 4 tọa độ khung: thay 8 lần tính lại bằng sai phân số
-  // trả [x, gP0s, gP1s, gP0t, gP1t] (mỗi g = [gx, gy])
+  // ghi vào G[0..8] = [x, gP0s, gP1s, gP0t, gP1t] (mỗi g 2 số gx, gy) — mảng dùng lại, không cấp phát
+  const G = new Float64Array(9);
   const oneG = (S0, f0, J0, S1, f1, J1, i, m) => {
-    const u = S0.samp[2 * i], v = S0.samp[2 * i + 1], w = toWorld(f0, { u, v }), rx = w.x - f1.ox, ry = w.y - f1.oy;
-    const q = { u: rx * f1.ex + ry * f1.ey, v: -rx * f1.ey + ry * f1.ex }, [sd, gu, gv] = collSdGrad(S1, q.u, q.v);
+    const u = S0.samp[2 * i], v = S0.samp[2 * i + 1], rx = f0.ox + u * f0.ex - v * f0.ey - f1.ox, ry = f0.oy + u * f0.ey + v * f0.ex - f1.oy;
+    const [sd, gu, gv] = collSdGrad(S1, rx * f1.ex + ry * f1.ey, -rx * f1.ey + ry * f1.ex);
     const gwx = gu * f1.ex - gv * f1.ey, gwy = gu * f1.ey + gv * f1.ex; // ∂sd/∂w (thế giới)
     // nguồn: w = P0 + u·e + v·e⊥ → ∂w/∂P1 = u·M + v·R·M, ∂w/∂P0 = I − ∂w/∂P1
     const Ms = J0, a11 = u * Ms.m11 - v * Ms.m12, a12 = u * Ms.m12 - v * Ms.m22, a21 = u * Ms.m12 + v * Ms.m11, a22 = u * Ms.m22 + v * Ms.m12;
-    const g1s = [gwx * a11 + gwy * a21, gwx * a12 + gwy * a22], g0s = [gwx - g1s[0], gwy - g1s[1]];
+    const g1s0 = gwx * a11 + gwy * a21, g1s1 = gwx * a12 + gwy * a22;
     // đích: q_u = r·e, q_v = r·e⊥ (r = w − P0) → ∂q/∂P1 = (M·r, M·Rᵀ·r), ∂q/∂P0 = −(e, e⊥) − ∂q/∂P1
-    const Mt = J1, Mr = [Mt.m11 * rx + Mt.m12 * ry, Mt.m12 * rx + Mt.m22 * ry], Mrt = [Mt.m11 * ry - Mt.m12 * rx, Mt.m12 * ry - Mt.m22 * rx];
-    const g1t = [gu * Mr[0] + gv * Mrt[0], gu * Mr[1] + gv * Mrt[1]], g0t = [-gu * f1.ex + gv * f1.ey - g1t[0], -gu * f1.ey - gv * f1.ex - g1t[1]];
-    const x = m - sd; return [x, [-g0s[0], -g0s[1]], [-g1s[0], -g1s[1]], [-g0t[0], -g0t[1]], [-g1t[0], -g1t[1]]];
+    const Mt = J1, Mr0 = Mt.m11 * rx + Mt.m12 * ry, Mr1 = Mt.m12 * rx + Mt.m22 * ry, Mrt0 = Mt.m11 * ry - Mt.m12 * rx, Mrt1 = Mt.m12 * ry - Mt.m22 * rx;
+    const g1t0 = gu * Mr0 + gv * Mrt0, g1t1 = gu * Mr1 + gv * Mrt1;
+    G[0] = m - sd; G[1] = -(gwx - g1s0); G[2] = -(gwy - g1s1); G[3] = -g1s0; G[4] = -g1s1;
+    G[5] = -(-gu * f1.ex + gv * f1.ey - g1t0); G[6] = -(-gu * f1.ey - gv * f1.ex - g1t1); G[7] = -g1t0; G[8] = -g1t1;
   };
   return (P, act, grad) => {
+    // đường tắt: cặp ở xa (lần quét trước không có điểm nào trong dải 1.5 mm) và khung chưa dời quá 0.2 mm → không có hàng nào
+    // (≈ 90% số cặp khi có nhiều part; khỏi dựng khung, đạo hàm khung, cấp phát) — kết quả y hệt rowsOf
+    if (!act && near && !near.length && !ctMoved(P[fa[0]], ref[0]) && !ctMoved(P[fa[1]], ref[1]) && !ctMoved(P[fb[0]], ref[2]) && !ctMoved(P[fb[1]], ref[3])) return grad ? { act: [], r: [], g: [] } : { act: [], r: [] };
     const f0 = frameOf({ joints: fa }, P), f1 = frameOf({ joints: fb }, P);
     if (act) return { act, r: act.map(k => sp(k < nA ? one(A, f0, B, f1, k, mA) : one(B, f1, A, f0, k - nA, mB))) };
     if (grad) { // hàng + gradient giải tích theo (id khớp, trục)
       const out = rowsOf(P, f0, f1), Ja = frameJac(f0, P[fa[0]], P[fa[1]]), Jb = frameJac(f1, P[fb[0]], P[fb[1]]);
+      const idA = [fa[0], fa[1], fb[0], fb[1]], idB = [fb[0], fb[1], fa[0], fa[1]];
       out.g = out.act.map(k => {
-        const [x, s0, s1, t0, t1] = k < nA ? oneG(A, f0, Ja, B, f1, Jb, k, mA) : oneG(B, f1, Jb, A, f0, Ja, k - nA, mB);
-        const ds = sig(x), ids = k < nA ? [fa[0], fa[1], fb[0], fb[1]] : [fb[0], fb[1], fa[0], fa[1]], gs = [s0, s1, t0, t1], g = [];
-        ids.forEach((id, n) => g.push([id, 0, gs[n][0] * ds], [id, 1, gs[n][1] * ds]));
+        if (k < nA) oneG(A, f0, Ja, B, f1, Jb, k, mA); else oneG(B, f1, Jb, A, f0, Ja, k - nA, mB);
+        const ds = sig(G[0]), ids = k < nA ? idA : idB, g = [];
+        for (let n = 0; n < 4; n++) g.push([ids[n], 0, G[1 + 2 * n] * ds], [ids[n], 1, G[2 + 2 * n] * ds]);
         return g;
       });
       return out;
@@ -159,18 +167,71 @@ function ctRowsFn(A, B, LA, LB) {
     return rowsOf(P, f0, f1);
   };
   function rowsOf(P, f0, f1) {
-    const out = { act: [], r: [] }, cut = -6 * CT_S, J = [fa[0], fa[1], fb[0], fb[1]].map(id => P[id]);
+    const out = { act: [], r: [] }, cut = -6 * CT_S;
     // chỉ quét lại toàn bộ khi khung dời > 0.2 mm so với lần quét trước; còn lại xét các điểm trong dải 1.5 mm
-    if (!near || J.some((p, i) => Math.hypot(p.x - ref[i].x, p.y - ref[i].y) > 0.2)) {
-      ref = J.map(p => ({ x: p.x, y: p.y })); near = [];
+    if (!near || ctMoved(P[fa[0]], ref[0]) || ctMoved(P[fa[1]], ref[1]) || ctMoved(P[fb[0]], ref[2]) || ctMoved(P[fb[1]], ref[3])) {
+      ref = [fa[0], fa[1], fb[0], fb[1]].map(id => ({ x: P[id].x, y: P[id].y })); near = []; xr = [];
       const a = collWorldBox(A, f0), b = collWorldBox(B, f1);
       if (a[0] > b[2] + 2 || b[0] > a[2] + 2 || a[1] > b[3] + 2 || b[1] > a[3] + 2) return out;
-      for (let k = 0; k < nA; k++) if (one(A, f0, B, f1, k, mA) > -1.5) near.push(k);
-      for (let k = 0; k < B.samp.length / 2; k++) if (one(B, f1, A, f0, k, mB) > -1.5) near.push(nA + k);
+      ctScan(scA, A, f0, B, f1, mA, 0); ctScan(scB, B, f1, A, f0, mB, nA);
     }
-    for (const k of near) { const x = k < nA ? one(A, f0, B, f1, k, mA) : one(B, f1, A, f0, k - nA, mB); if (x > cut) { out.act.push(k); out.r.push(sp(x)); } }
+    // bỏ qua điểm chắc chắn chưa chạm: x ≤ x lúc quét + CT_LIP·(độ dời của điểm mẫu trong hệ bên kia) < cut → y hệt vòng đầy đủ
+    const bA = ctDisp(scA, f0, f1, true), bB = ctDisp(scB, f1, f0, true), lim = cut - 1e-3;
+    for (let n = 0; n < near.length; n++) {
+      const k = near[n], o = xr[n];
+      if (o.x + CT_LIP * (k < nA ? bA[0] + o.d * bA[1] : bB[0] + o.d * bB[1]) < lim) continue;
+      const x = k < nA ? one(A, f0, B, f1, k, mA) : one(B, f1, A, f0, k - nA, mB); if (x > cut) { out.act.push(k); out.r.push(sp(x)); }
+    }
     return out;
   }
+  // Quét điểm gần (x > −1.5) của một chiều (điểm biên S0 so với thân S1), kết quả đúng như quét toàn bộ điểm mẫu nhưng nhanh:
+  // · "nền" = các điểm trong hộp nới thêm CT_G mm (ctNearBox), lưu x lúc dựng nền + khoảng cách tới tâm xoay pc;
+  // · lần quét sau, nếu hộp cần xét (nới 1.5 mm) còn nằm trong hộp nền thì mọi điểm ngoài nền vẫn chắc chắn xa → chỉ xét điểm nền,
+  //   bỏ những điểm mà cận trên x_nền + CT_LIP·(|Δ(M·pc)| + |s − pc|·|ΔR|) < −1.5; còn lại tính đúng như cũ.
+  function ctScan(st, S0, f0_, S1, f1_, m, base) {
+    const nb = ctNearBox(S0, f0_, S1, f1_, m + 1.5), s = S0.samp;
+    let fresh = false;
+    if (!st.big || nb[0] < st.big[0] || nb[1] < st.big[1] || nb[2] > st.big[2] || nb[3] > st.big[3]) { // dựng nền mới tại tư thế này
+      const bg = ctNearBox(S0, f0_, S1, f1_, m + 1.5 + CT_G), M = ctDir(f0_, f1_), cu = S1.u0 + S1.nx * S1.h / 2, cv = S1.v0 + S1.ny * S1.h / 2;
+      const pc = toLocal(f0_, toWorld(f1_, { u: cu, v: cv })), cand = [], xb = [], dk = [];
+      for (let k = 0; k < s.length / 2; k++) {
+        const u = s[2 * k], v = s[2 * k + 1]; if (u < bg[0] || u > bg[2] || v < bg[1] || v > bg[3]) continue;
+        cand.push(k); xb.push(one(S0, f0_, S1, f1_, k, m)); dk.push(Math.hypot(u - pc.u, v - pc.v));
+      }
+      Object.assign(st, { big: bg, M, pc, cand, xb, dk }); fresh = true;
+    }
+    const [dm, dr] = fresh ? [0, 0] : ctDisp(st, f0_, f1_, false);
+    for (let i = 0; i < st.cand.length; i++) {
+      const k = st.cand[i], u = s[2 * k], v = s[2 * k + 1]; if (u < nb[0] || u > nb[2] || v < nb[1] || v > nb[3]) continue;
+      if (!fresh && st.xb[i] + CT_LIP * (dm + st.dk[i] * dr) < -1.5 - 1e-3) continue;
+      const x = fresh ? st.xb[i] : one(S0, f0_, S1, f1_, k, m);
+      if (x > -1.5) { near.push(base + k); xr.push({ x, d: st.dk[i] }); }
+    }
+    st.Mr = ctDir(f0_, f1_); // phép biến đổi lúc quét (mốc cho vòng lọc mỗi lần dựng hàng)
+  }
+}
+// phép biến đổi cục bộ S0 → cục bộ S1 (q = R·p + t, R = [c −s; s c]) → [c, s, tu, tv]
+function ctDir(f0, f1) {
+  const x = f0.ox - f1.ox, y = f0.oy - f1.oy;
+  return [f0.ex * f1.ex + f0.ey * f1.ey, f0.ey * f1.ex - f0.ex * f1.ey, x * f1.ex + y * f1.ey, -x * f1.ey + y * f1.ex];
+}
+// cận độ dời của điểm mẫu p (hệ S0) trong hệ S1 so với mốc (nền, hoặc lúc quét nếu scan): |Δ(M·pc)| + |p − pc|·|ΔR| → [|Δ(M·pc)|, |ΔR|]
+function ctDisp(st, f0, f1, scan) {
+  if (!st.big) return [0, 0];
+  const M = ctDir(f0, f1), R = scan ? st.Mr : st.M, pu = st.pc.u, pv = st.pc.v, dc = M[0] - R[0], ds = M[1] - R[1];
+  return [Math.hypot(dc * pu - ds * pv + M[2] - R[2], ds * pu + dc * pv + M[3] - R[3]), Math.hypot(dc, ds)];
+}
+const CT_LIP = 1.5, CT_G = 2; // CT_LIP ≥ √2: hệ số Lipschitz của collSdAt (ô kề nhau lệch ≤ h; ngoại suy ngoài lưới độ dốc 1); CT_G: nới hộp nền (mm)
+// khung dời > 0.2 mm (so bình phương trước, chỉ sát ngưỡng mới dùng Math.hypot → cùng kết quả)
+function ctMoved(p, q) { const dx = p.x - q.x, dy = p.y - q.y, d2 = dx * dx + dy * dy; return d2 > 0.0400001 ? true : d2 < 0.0399999 ? false : Math.hypot(dx, dy) > 0.2; }
+// hộp (hệ cục bộ của S0) chứa mọi điểm có thể có m − sd_S1 > −lim: sd ≥ min(sd) + khoảng cách tới vùng nội suy của lưới S1
+// (collSdAt là tổ hợp lồi các ô cộng phần ngoại suy) → nới hình chữ nhật tâm ô của S1 thêm lim − min(sd), đổi sang hệ S0, lấy hộp bao
+function ctNearBox(S0, f0, S1, f1, lim) {
+  if (S1.sdMin === undefined) { let mn = Infinity; for (const v of S1.sd) if (v < mn) mn = v; S1.sdMin = mn; }
+  const g = lim - S1.sdMin + 1e-6, a = S1.u0 + .5 * S1.h - g, b = S1.v0 + .5 * S1.h - g, c = S1.u0 + (S1.nx - .5) * S1.h + g, d = S1.v0 + (S1.ny - .5) * S1.h + g;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const [u, v] of [[a, b], [c, b], [a, d], [c, d]]) { const l = toLocal(f0, toWorld(f1, { u, v })); x0 = Math.min(x0, l.u); x1 = Math.max(x1, l.u); y0 = Math.min(y0, l.v); y1 = Math.max(y1, l.v); }
+  return [x0, y0, x1, y1];
 }
 // gọi trong rebuild: cặp đã chồng lấn sẵn ở tư thế thiết kế thì bỏ qua (nếu không cơ cấu sẽ kẹt ngay)
 function contactCons() {

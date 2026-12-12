@@ -3,8 +3,18 @@ const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 const stage = document.getElementById('stage');
 let W = 0, H = 0, DPR = 1, colors = {};
 const LINKC = ['l1', 'l2', 'l3', 'l4', 'l5', 'l6'];
-const offA = document.createElement('canvas'), offB = document.createElement('canvas');
-const cA = offA.getContext('2d'), cB = offB.getContext('2d');
+// ảnh thân khâu theo từng khâu: lớp tô (a) + lớp viền (b), kèm khóa mô tả lần vẽ trước → khâu không đổi hình/vị trí trên màn hình
+// (khung, máng đứng yên…) chỉ cần dán lại ảnh; khâu đang chạy vẫn có canvas riêng cùng cỡ nên khỏi cấp phát lại mỗi khung
+const linkImg = new Map();
+function linkCanvases(L) {
+  let o = linkImg.get(L.id);
+  if (!o) {
+    if (linkImg.size > 2 * S.model.links.length + 8) { const ids = new Set(S.model.links.map(l => l.id)); for (const k of linkImg.keys()) if (!ids.has(k)) linkImg.delete(k); }
+    const a = document.createElement('canvas'), b = document.createElement('canvas');
+    o = { a, b, ca: a.getContext('2d'), cb: b.getContext('2d'), key: null, refs: null }; linkImg.set(L.id, o);
+  }
+  return o;
+}
 function readColors() {
   const cs = getComputedStyle(document.documentElement);
   for (const k of ['paper', 'sheet', 'ink', 'ink-2', 'line', 'grid-minor', 'grid-major', 'accent', ...LINKC, 'ok', 'warn', 'bad', 'panel', 'trace', 'sketch', 'sk-free'])
@@ -53,22 +63,30 @@ function drawLinkBody(L) {
   x0 = Math.floor(Math.max(-50, x0 - 6)); y0 = Math.floor(Math.max(-50, y0 - 6)); x1 = Math.ceil(Math.min(W + 50, x1 + 6)); y1 = Math.ceil(Math.min(H + 50, y1 + 6));
   const bw = x1 - x0, bh = y1 - y0; if (bw <= 0 || bh <= 0) return;
   const cw = Math.ceil(bw * DPR), ch = Math.ceil(bh * DPR);
-  for (const c of [offA, offB]) { c.width = cw; c.height = ch; }
+  const mat = L.kind === 'body' && L.mat; // part đã gán vật liệu: sọc chéo + viền dày hơn để dễ nhận ra
+  const r = (hl || hit ? 2.4 : mat ? 2.2 : 1.3) * DPR, rc = hl ? colors.accent : hit ? colors.bad : col;
+  const feats = S.model.features.filter(f => f.link === L.id && S.featReg[f.id]);
+  const ghost = mat && feaGhost(L); // đang hiện hình biến dạng: hình gốc chỉ còn bóng mờ để so sánh
+  const LC = linkCanvases(L), { a: offA, b: offB, ca: cA, cb: cB } = LC;
+  const key = JSON.stringify([pts, x0, y0, cw, ch, DPR, S.view.s, S.view.ox, S.view.oy, col, rc, r, w, L.kind, mat || 0, slots, feats.map(f => [f.id, f.op])]);
+  const refs = [S.model, S.regions, ...feats.map(f => S.featReg[f.id])];
+  // chỉ dùng lại ảnh khi đang chạy mô phỏng (lúc sửa hình, vùng phác thảo có thể đổi tại chỗ mà khóa không thấy)
+  if (!S.playing || LC.key !== key || LC.refs.length !== refs.length || LC.refs.some((o, i) => o !== refs[i])) {
+  LC.key = key; LC.refs = refs;
+  // cùng kích thước với lần trước → reset() xóa ảnh + trạng thái mà không cấp phát lại bộ đệm canvas
+  for (const [c, g] of [[offA, cA], [offB, cB]]) { if (c.width === cw && c.height === ch && g.reset) g.reset(); else { c.width = cw; c.height = ch; } }
   cA.setTransform(DPR, 0, 0, DPR, -x0 * DPR, -y0 * DPR);
   cA.fillStyle = col; cA.strokeStyle = col; cA.lineCap = 'round'; cA.lineJoin = 'round'; cA.lineWidth = w;
   const corePath = c => { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)); if (pts.length > 2) { c.closePath(); c.fill(); } c.stroke(); };
   if (L.kind !== 'body') corePath(cA);
   applyFeatures(cA, L); cA.fillStyle = col;
-  const mat = L.kind === 'body' && L.mat; // part đã gán vật liệu: sọc chéo + viền dày hơn để dễ nhận ra
   cA.globalCompositeOperation = 'destination-out';
   for (const s of slots) { cA.lineWidth = Math.max(3, s.w * S.view.s); cA.beginPath(); slotPath(cA, s.pts); cA.stroke(); }
   cA.globalCompositeOperation = 'source-over';
   if (mat) matHatch(cA, L, x0, y0, bw, bh);
   // viền: giãn hình rồi trừ lõi
-  const r = (hl || hit ? 2.4 : mat ? 2.2 : 1.3) * DPR, rc = hl ? colors.accent : hit ? colors.bad : col;
   // viền bằng nét vector (2 lệnh) thay cho 8 lần drawImage dịch chuyển khi được: giãn(lõi ∪ F) = giãn(lõi) ∪ giãn(F), giãn(vùng) = tô + nét 2r dọc biên
   // (đúng cả với đa giác lõm, vùng có lỗ evenodd). Không áp cho rãnh / feature trừ-giao / vùng ghép (cần mặt nạ ảnh).
-  const feats = S.model.features.filter(f => f.link === L.id && S.featReg[f.id]);
   if (!slots.length && feats.every(f => f.op === 'union' && S.featReg[f.id].kind !== 'c')) {
     const rr = r / DPR;
     cB.setTransform(DPR, 0, 0, DPR, -x0 * DPR, -y0 * DPR); cB.lineCap = 'round'; cB.lineJoin = 'round'; cB.fillStyle = rc; cB.strokeStyle = rc;
@@ -83,7 +101,7 @@ function drawLinkBody(L) {
     cB.globalCompositeOperation = 'source-in'; cB.fillStyle = rc; cB.fillRect(0, 0, cw, ch);
     cB.globalCompositeOperation = 'destination-out'; cB.drawImage(offA, 0, 0); cB.globalCompositeOperation = 'source-over';
   }
-  const ghost = mat && feaGhost(L); // đang hiện hình biến dạng: hình gốc chỉ còn bóng mờ để so sánh
+  }
   ctx.globalAlpha = ghost ? .1 : .42; ctx.drawImage(offA, x0, y0, bw, bh); ctx.globalAlpha = ghost ? .45 : 1; ctx.drawImage(offB, x0, y0, bw, bh); ctx.globalAlpha = 1;
   // vẽ đậm đường tâm thanh để dễ đọc
   ctx.strokeStyle = col; ctx.globalAlpha = .55; ctx.lineWidth = 1; ctx.setLineDash([]);

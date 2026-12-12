@@ -216,13 +216,15 @@ function dof(model) {
 }
 
 function linsolve(A, b) {
-  const n = b.length;
+  const n = b.length, nz = new Int32Array(n);
   for (let c = 0; c < n; c++) {
     let p = c, mx = Math.abs(A[c][c]);
     for (let r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > mx) { mx = Math.abs(A[r][c]); p = r; }
     if (mx < 1e-14) return null;
     if (p !== c) { [A[p], A[c]] = [A[c], A[p]]; [b[p], b[c]] = [b[c], b[p]]; }
-    for (let r = c + 1; r < n; r++) { const f = A[r][c] / A[c][c]; if (!f) continue; for (let k = c; k < n; k++) A[r][k] -= f * A[c][k]; b[r] -= f * b[c]; }
+    // hàng trụ thưa (ma trận JᵀJ của nhiều part gần như khối chéo): chỉ trừ ở cột khác 0 → kết quả y hệt vòng đầy đủ
+    const Ac = A[c], acc = Ac[c]; let m = 0; for (let k = c; k < n; k++) if (Ac[k] !== 0) nz[m++] = k;
+    for (let r = c + 1; r < n; r++) { const Ar = A[r], f = Ar[c] / acc; if (!f) continue; for (let q = 0; q < m; q++) { const k = nz[q]; Ar[k] -= f * Ac[k]; } b[r] -= f * b[c]; }
   }
   const x = new Array(n).fill(0);
   for (let r = n - 1; r >= 0; r--) { let s = b[r]; for (let k = r + 1; k < n; k++) s -= A[r][k] * x[k]; x[r] = s / A[r][r]; }
@@ -245,7 +247,7 @@ function solveLM(cons, start, opts) {
   const hw = opts.hardW ?? 1, theta = opts.theta ?? 0, useMotors = opts.motors !== false, soft = opts.soft || [];
   function build() {
     const rows = []; let hard = 0;
-    const row = (r, w, g) => rows.push({ r: r * w, g: g.map(([i, v]) => [i, v * w]) });
+    const row = (r, w, g) => { for (let q = 0; q < g.length; q++) g[q] = [g[q][0], g[q][1] * w]; rows.push({ r: r * w, g }); }; // g là mảng mới của từng hàng → nhân tại chỗ
     for (const c of cons) {
       if (c.t === 'd' && c.L < 1e-6) {
         const A = P[c.a], B = P[c.b]; hard = Math.max(hard, Math.abs(B.x - A.x), Math.abs(B.y - A.y));
@@ -293,7 +295,11 @@ function solveLM(cons, start, opts) {
       } else if (c.t === 'ct') { // tiếp xúc một chiều: c.rows(P, null, true) → { act, r, g } (r > 0 = lấn vào nhau, g = gradient giải tích)
         const o = c.rows(P, null, true); if (!o.r.length) continue;
         let mx = 0; for (const v of o.r) mx = Math.max(mx, v); hard = Math.max(hard, mx - 0.1); // cho phép lấn ≤ 0.1 mm ≈ ½ ô lưới SDF
-        o.r.forEach((r, i) => { const g = []; for (const [id, ax, v] of o.g[i]) if (id in idx && v) g.push([idx[id] + ax, v]); if (g.length) row(r, hw, g); });
+        for (let i = 0; i < o.r.length; i++) { // hàng tiếp xúc: có thể hàng trăm mỗi lần dựng → vòng lặp thẳng, không qua row()/map (cùng giá trị)
+          const gi = o.g[i], g = [];
+          for (let q = 0; q < gi.length; q++) { const e = gi[q], col = idx[e[0]]; if (col !== undefined && e[2]) g.push([col + e[1], e[2] * hw]); }
+          if (g.length) rows.push({ r: o.r[i] * hw, g });
+        }
       } else if ((c.t === 'ms' || c.t === 'mr') && useMotors) { // motor trên mate trượt / xoay
         const s = mmS(c, theta), tg = c.t === 'ms' ? c.min + (c.max - c.min) * s : c.pb === 'loop' ? c.phase + c.k * theta : c.base + c.ang * s;
         const fn = c.t === 'ms' ? (c.per ? () => { const r = msU(c, P) - tg; return r - c.per * Math.round(r / c.per); } : () => msU(c, P) - tg) : () => wrapPi(frameAng(P, c.A) - frameAng(P, c.B) - tg);
@@ -324,11 +330,16 @@ function solveLM(cons, start, opts) {
   let lam = 1e-6, cur = build(), c0 = cost(cur.rows);
   for (let it = 0; it < (opts.maxIter || 60); it++) {
     if (cur.hard < 1e-9 && !soft.length) break;
-    const JtJ = Array.from({ length: n }, () => new Array(n).fill(0)), Jtr = new Array(n).fill(0);
-    for (const { r, g } of cur.rows) for (const [i, vi] of g) { Jtr[i] += vi * r; for (const [k, vk] of g) JtJ[i][k] += vi * vk; }
+    // JᵀJ phẳng (Float64Array): cùng thứ tự cộng như bản mảng lồng → kết quả y hệt, nhanh hơn nhiều khi có hàng trăm hàng tiếp xúc
+    const JtJ = new Float64Array(n * n), Jtr = new Array(n).fill(0), rows = cur.rows;
+    for (let q = 0; q < rows.length; q++) {
+      const { r, g } = rows[q], m = g.length;
+      for (let a = 0; a < m; a++) { const i = g[a][0], vi = g[a][1], o = i * n; Jtr[i] += vi * r; for (let b = 0; b < m; b++) JtJ[o + g[b][0]] += vi * g[b][1]; }
+    }
     let improved = false;
     for (let tries = 0; tries < 10; tries++) { // 10 lần (λ tới ~1e2): bước Gauss–Newton vượt quá do cong của ràng buộc khi lực mềm yếu (part ghim 1 chốt ở xa trọng tâm)
-      const A = JtJ.map((rw, i) => rw.map((v, k) => i === k ? v + lam * (v + 1e-9) + 1e-12 : v));
+      const Af = JtJ.slice(), A = new Array(n);
+      for (let i = 0; i < n; i++) { const v = Af[i * n + i]; Af[i * n + i] = v + lam * (v + 1e-9) + 1e-12; A[i] = Af.subarray(i * n, i * n + n); }
       const dx = linsolve(A, Jtr.map(v => -v));
       if (!dx) { lam *= 10; continue; }
       const save = vars.map(id => ({ x: P[id].x, y: P[id].y }));
@@ -387,7 +398,7 @@ function violation(model, pos) {
 
 function stepTo(model, cons, pos, th0, th1, maxStep = 1 * D2R) {
   const vars = movingVars(model);
-  const n = Math.max(1, Math.ceil(Math.abs(th1 - th0) / maxStep));
+  const n = Math.max(1, Math.ceil(Math.abs(th1 - th0) / maxStep - 1e-9)); // − 1e-9: bước đúng bằng maxStep (vd. 2°) không bị làm tròn số học tách thành 2 bước con
   let P = pos; const span = sizeOf(pos), contact = cons.some(c => c.t === 'ct');
   // một bước con; có tiếp xúc (ràng buộc một chiều) thì LM dễ dừng sớm → chia đôi bước, tối đa 4 lần
   const sub = (Q, ta, tb, depth) => {
