@@ -384,6 +384,12 @@ function setLinkLen(lid, a, b, val) {
 function setJointXY(jid, x, y) {
   if (guardLocked({ k: 'j', id: jid })) return;
   commitPose(); const j = getJ(jid);
+  if (movableHole(jid)) { // lỗ chốt trên part: dời lỗ trong part, part đứng yên
+    if (j.fixed && lk(j).pos) { toast(T('toast_locked')); return; }
+    const r = holeSolve(jid, { x, y }, designMap(S.model));
+    for (const id in r) { const q = getJ(id); if (q) { q.x = r[id].x; q.y = r[id].y; } }
+    refreshMotorPhases(); rebuild(); return;
+  }
   if (j.fixed) {
     if (lk(j).pos) { toast(T('toast_locked')); return; }
     const cons = baseCons();

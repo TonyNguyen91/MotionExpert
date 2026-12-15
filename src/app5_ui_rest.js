@@ -16,6 +16,7 @@ function menuItems(h) {
     it.push({ label: T('m_slh'), check: j.slider && Math.abs(j.slider.ang) < 1e-6, act: () => setSlider(j.id, 0) });
     it.push({ label: T('m_slv'), check: j.slider && Math.abs(j.slider.ang * R2D - 90) < 1e-6, act: () => setSlider(j.id, 90) });
     it.push(...pathMenuItems(j)); // chạy theo đường phác thảo
+    it.push({ sep: 1 }, ...jsnapMenuItems(j)); // snap vào chốt / gối / tâm lỗ khác (jsnap.js)
     it.push(...linMotorMenuItems(j)); // motor tịnh tiến đẩy khớp dọc rãnh ngang/dọc/đường
     it.push({ sep: 1 });
     it.push({ label: T('m_trace'), check: !!j.trace, act: () => toggleTrace(j.id) });

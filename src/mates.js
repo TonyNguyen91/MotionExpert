@@ -126,7 +126,7 @@ function lockedItem(h) {
   if (!h) return false; const sk = SKM();
   switch (h.k) {
     case 'l': return !!bodyOf(h.id);
-    case 'j': return S.model.links.some(L => isBody(L) && L.joints.includes(h.id));
+    case 'j': return S.model.links.some(L => isBody(L) && L.joints.includes(h.id)) && !movableHole(h.id); // lỗ chốt (khớp thứ 3+) dời được trong part
     case 'r': { const r = regionByKey(h.id); return !!(r && r.feature && bodyOf(r.feature.link)); }
     case 'e': { const e = sk.ents.find(x => x.id === h.id); return !!(e && bodyOf(e.owner)); }
     case 'p': return !!bodyOf(S.skPtOwner.get(h.id));

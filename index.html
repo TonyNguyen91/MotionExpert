@@ -2159,7 +2159,7 @@ const I18N = {
     h_mdist: '<b>Đo:</b> bấm điểm hoặc cạnh · 2 điểm → khoảng cách · 1 cạnh rồi bấm chỗ trống → độ dài · 2 cạnh song song → khoảng cách · 2 cạnh chéo → góc', h_mdist_e: '<b>Đo:</b> bấm cạnh thứ hai (song song → khoảng cách, chéo → góc), một điểm (→ khoảng cách điểm–cạnh), hoặc bấm chỗ trống / Enter để lấy độ dài cạnh', h_mdist_p: '<b>Đo:</b> bấm điểm thứ hai, hoặc một cạnh (→ khoảng cách điểm–cạnh)',
     mk_dist: 'Khoảng cách', mk_ang: 'Góc', mk_elen: 'Độ dài cạnh', mk_edist: 'Khoảng cách 2 cạnh', mk_pldist: 'Khoảng cách điểm–cạnh', mk_eang: 'Góc 2 cạnh',
     h_addpt: '<b>Điểm vẽ:</b> bấm vị trí điểm gắn cứng trên khâu {l}', h_esc: ' · Esc để hủy',
-    sn_joint: 'Khớp {n}', sn_slot: 'Vào rãnh {n}', sn_link: 'Ghim lên khâu {n}', sn_vertex: 'Đỉnh', sn_merge: 'Nối vào khớp {n}', sn_center: 'Tâm',
+    sn_joint: 'Khớp {n}', sn_hole: 'Tâm lỗ', m_jsnap: 'Snap: nối vào chốt khác…', m_jsnap_move: 'Snap: dời trùng tâm (không nối)…', m_jsnap_drag: 'Bắt điểm khi kéo chốt', toast_jsnap_on: 'Đã bật bắt điểm khi kéo chốt / gối', toast_jsnap_off: 'Đã tắt bắt điểm khi kéo chốt / gối (kéo tự do)', h_jsnap: '<b>Snap {j}:</b> bấm vào chốt / gối khác để dời tới và nối chung, hoặc tâm lỗ tròn để dời tới', h_jsnap_move: '<b>Dời {j}:</b> bấm vào chốt / gối hoặc tâm lỗ tròn để dời tới đúng tâm (không nối)', toast_jsnap_pick: 'Hãy bấm vào một chốt / gối hoặc tâm lỗ tròn', toast_jsnap_moved: 'Đã dời {j} tới tâm', sn_slot: 'Vào rãnh {n}', sn_link: 'Ghim lên khâu {n}', sn_vertex: 'Đỉnh', sn_merge: 'Nối vào khớp {n}', sn_center: 'Tâm',
     toast_saved: 'Đã lưu', toast_savefail: 'Chưa lưu được file', toast_declined: 'Đã hủy lưu', toast_loaded: 'Đã mở dự án', toast_badfile: 'File không đúng định dạng dự án',
     toast_reverse: 'Đến vị trí giới hạn, đảo chiều', toast_cant: 'Không lắp được với giá trị này, đã giữ giá trị cũ',
     toast_locked: 'Gối này đã khóa vị trí', toast_lockp: 'Đã khóa vị trí mọi gối', toast_lockd: 'Đã khóa chiều dài mọi khâu', toast_unlock: 'Đã mở khóa tất cả',
@@ -2262,7 +2262,7 @@ const I18N = {
     h_mdist: '<b>Measure:</b> click points or edges · 2 points → distance · 1 edge then empty space → length · 2 parallel edges → distance · 2 non-parallel edges → angle', h_mdist_e: '<b>Measure:</b> click a second edge (parallel → distance, non-parallel → angle), a point (→ point–edge distance), or empty space / Enter for the edge length', h_mdist_p: '<b>Measure:</b> click a second point, or an edge (→ point–edge distance)',
     mk_dist: 'Distance', mk_ang: 'Angle', mk_elen: 'Edge length', mk_edist: 'Distance between edges', mk_pldist: 'Point–edge distance', mk_eang: 'Angle between edges',
     h_addpt: '<b>Tracer point:</b> click where the point sits on link {l}', h_esc: ' · Esc to cancel',
-    sn_joint: 'Joint {n}', sn_slot: 'Into slot {n}', sn_link: 'Pin onto link {n}', sn_vertex: 'Vertex', sn_merge: 'Join to {n}', sn_center: 'Center',
+    sn_joint: 'Joint {n}', sn_hole: 'Hole center', m_jsnap: 'Snap: join onto another pin…', m_jsnap_move: 'Snap: move onto center (no join)…', m_jsnap_drag: 'Snap while dragging pins', toast_jsnap_on: 'Snapping while dragging pins / pivots is on', toast_jsnap_off: 'Snapping while dragging pins / pivots is off (free drag)', h_jsnap: '<b>Snap {j}:</b> click another pin / pivot to move there and join, or a round hole center to move there', h_jsnap_move: '<b>Move {j}:</b> click a pin / pivot or a round hole center to move exactly onto it (no join)', toast_jsnap_pick: 'Click a pin / pivot or a round hole center', toast_jsnap_moved: '{j} moved onto the center', sn_slot: 'Into slot {n}', sn_link: 'Pin onto link {n}', sn_vertex: 'Vertex', sn_merge: 'Join to {n}', sn_center: 'Center',
     toast_saved: 'Saved', toast_savefail: 'The file could not be saved', toast_declined: 'Save cancelled', toast_loaded: 'Project opened', toast_badfile: 'This file is not a project file',
     toast_reverse: 'Limit position reached, reversing', toast_cant: 'Cannot assemble with this value; kept the old one',
     toast_locked: 'This pivot position is locked', toast_lockp: 'All pivots locked', toast_lockd: 'All link lengths locked', toast_unlock: 'Everything unlocked',
@@ -2796,6 +2796,12 @@ function setLinkLen(lid, a, b, val) {
 function setJointXY(jid, x, y) {
   if (guardLocked({ k: 'j', id: jid })) return;
   commitPose(); const j = getJ(jid);
+  if (movableHole(jid)) { // lỗ chốt trên part: dời lỗ trong part, part đứng yên
+    if (j.fixed && lk(j).pos) { toast(T('toast_locked')); return; }
+    const r = holeSolve(jid, { x, y }, designMap(S.model));
+    for (const id in r) { const q = getJ(id); if (q) { q.x = r[id].x; q.y = r[id].y; } }
+    refreshMotorPhases(); rebuild(); return;
+  }
   if (j.fixed) {
     if (lk(j).pos) { toast(T('toast_locked')); return; }
     const cons = baseCons();
@@ -4459,7 +4465,7 @@ function lockedItem(h) {
   if (!h) return false; const sk = SKM();
   switch (h.k) {
     case 'l': return !!bodyOf(h.id);
-    case 'j': return S.model.links.some(L => isBody(L) && L.joints.includes(h.id));
+    case 'j': return S.model.links.some(L => isBody(L) && L.joints.includes(h.id)) && !movableHole(h.id); // lỗ chốt (khớp thứ 3+) dời được trong part
     case 'r': { const r = regionByKey(h.id); return !!(r && r.feature && bodyOf(r.feature.link)); }
     case 'e': { const e = sk.ents.find(x => x.id === h.id); return !!(e && bodyOf(e.owner)); }
     case 'p': return !!bodyOf(S.skPtOwner.get(h.id));
@@ -7647,6 +7653,95 @@ function drawLinMotors() {
   }
 }
 
+// ===== Dời lỗ chốt trên part & gối cố định, bắt điểm (snap) vào chốt / tâm lỗ khác =====
+// Lỗ chốt = khớp thứ 3+ của part (kind 'body'; 2 khớp đầu là khung ẩn của part). Dời lỗ chốt = đổi vị trí lỗ TRONG part
+// (part đứng yên, ràng buộc 'rl' của lỗ được tính lại từ tư thế thiết kế khi dựng lại); khung part vẫn khóa như cũ.
+const holeHosts = jid => S.model.links.filter(L => L.kind === 'body' && L.joints.includes(jid));
+function movableHole(jid) {
+  const j = getJ(jid); if (!j || j.hidden) return false;
+  const hs = holeHosts(jid); return hs.length > 0 && hs.every(L => L.joints.indexOf(jid) >= 2);
+}
+// giải khi dời lỗ chốt: giữ nguyên mọi khớp của part chứa lỗ (part không bị kéo theo), bỏ 'rl' của chính lỗ;
+// khâu khác nối vào lỗ thì co giãn như khi kéo khớp thường (chỉ giữ khâu khóa chiều dài / mate / phép đo)
+function holeSolve(jid, target, start) {
+  const hold = new Set(); holeHosts(jid).forEach(L => L.joints.forEach(id => { if (id !== jid) hold.add(id); }));
+  const vars = movingVars(S.model).filter(id => id !== jid && !hold.has(id)); vars.push(jid);
+  const cons = compile(S.model, { measures: true }).filter(c => !(c.t === 'rl' && c.a === jid) &&
+    ((c.t === 'd' && (c.measure || c.mate || lk(getL(c.link)).len)) || c.t === 'rl' || c.t === 's' || c.t === 'ls' || c.t === 'pa' || c.t === 'tl'));
+  const soft = [{ id: jid, x: target.x, y: target.y, w: 1 }];
+  for (const id of vars) if (id !== jid) soft.push({ id, x: start[id].x, y: start[id].y, w: 0.02 });
+  const st = { ...start, [jid]: { x: target.x, y: target.y } };
+  return solveLM(cons, st, { vars, hardW: 100, soft, motors: false, maxIter: 80 }).pos;
+}
+const jointMoveSolve = (jid, target, start) => movableHole(jid) ? holeSolve(jid, target, start) : dragSolve(jid, target, start);
+
+// tâm đường tròn / cung phác thảo (lỗ vẽ trên part) theo tư thế hiện tại
+function holeCenterAt(x, y) {
+  const sk = S.model.sketch, pm = SK.ptMap(sk); XF = skXform(); let best = null, bd = 11;
+  for (const e of sk.ents) {
+    if ((e.type !== 'circle' && e.type !== 'arc') || !e.c) continue;
+    const p = skP(e.c, pm); if (!p) continue; const q = w2s(p), d = Math.hypot(q.x - x, q.y - y);
+    if (d < bd) { bd = d; best = { t: 'sc', id: e.id, p: { x: p.x, y: p.y }, label: T('sn_hole') }; }
+  }
+  return best;
+}
+// bắt điểm khi kéo khớp: chốt khác (nối) → tâm lỗ phác thảo → rãnh/khâu (chỉ khớp thường) → lưới. Shift hoặc tắt tùy chọn = tự do
+function jointDragSnap(jid, x, y, w) {
+  if (S.opt.jsnap === false || S.shiftDown) { S.guides = []; return { t: 'free', p: { x: w.x, y: w.y }, label: null }; }
+  const j = getJ(jid), hole = movableHole(jid), own = new Set(linksOf(jid).map(L => L.id));
+  const same = new Set([jid]); linksOf(jid).forEach(L => L.joints.forEach(id => same.add(id)));
+  const jh = hitJoint(x, y, same); if (jh) return { t: 'j', id: jh, p: { ...S.pos[jh] }, label: T('sn_merge', { n: jname(jh) }) };
+  const c = holeCenterAt(x, y); if (c) { S.guides = []; return c; }
+  return snapAt(x, y, 'joint', { joints: same, links: own, merge: true, noSlot: j.fixed || !!j.slot, noLink: j.fixed || hole });
+}
+// thả khớp sau khi kéo / chọn đích snap: ghi tư thế, nối vào chốt đích nếu có (merge), rãnh, ghim lên khâu
+function jointDropCommit(jid, sn, merge = true) {
+  for (const id in S.pos) { const q = getJ(id); if (q) { q.x = S.pos[id].x; q.y = S.pos[id].y; } }
+  const j = getJ(jid);
+  if (sn && sn.t === 'j' && sn.id !== jid && merge) {
+    if (S.model.links.some(L => L.joints.includes(jid) && L.joints.includes(sn.id))) toast(T('toast_sameLink'));
+    else { const a = j.name, b = jname(sn.id); mergeJoints(jid, sn.id); toast(T('toast_merged', { a, b })); }
+  } else if (sn && sn.t === 'slot') { refreshMotorPhases(); attachSlot(jid, sn.id, true); return; }
+  else if (sn && sn.t === 'link') { const L = getL(sn.id); if (L && !L.joints.includes(jid)) { L.joints.push(jid); toast(T('toast_pinned', { j: j.name, l: L.name })); } }
+  else if (sn && (sn.t === 'sc' || sn.t === 'j')) toast(T('toast_jsnap_moved', { j: j.name }));
+  refreshMotorPhases(); rebuild();
+}
+
+// ----- menu chuột phải: Snap vào chốt / gối khác -----
+function jsnapAllowed(j) { return !!j && !(j.fixed && lk(j).pos) && !lockedItem({ k: 'j', id: j.id }); }
+function jsnapMenuItems(j) {
+  const ok = jsnapAllowed(j);
+  return [
+    { label: T('m_jsnap'), disabled: !ok, act: () => startJSnap(j.id, true) },
+    { label: T('m_jsnap_move'), disabled: !ok, act: () => startJSnap(j.id, false) },
+    { label: T('m_jsnap_drag'), check: S.opt.jsnap !== false, act: () => { S.opt.jsnap = S.opt.jsnap === false; toast(T(S.opt.jsnap ? 'toast_jsnap_on' : 'toast_jsnap_off')); } },
+  ];
+}
+function startJSnap(jid, merge) {
+  if (S.playing) togglePlay(); commitPose();
+  S.jsnap = { id: jid, merge }; setTool('jsnap'); S.sel = { k: 'j', id: jid }; S.msel = [];
+  S.draft = [{ p: { ...S.pos[jid] } }]; renderList(); renderProps(); draw();
+}
+function jsnapHover(x, y) {
+  const src = S.jsnap && S.jsnap.id; if (!src || !getJ(src)) { setTool('select'); return; }
+  const same = new Set([src]); linksOf(src).forEach(L => L.joints.forEach(id => same.add(id)));
+  const jh = hitJoint(x, y, same);
+  S.snap = jh ? { t: 'j', id: jh, p: { ...S.pos[jh] }, label: T(S.jsnap.merge ? 'sn_merge' : 'sn_joint', { n: jname(jh) }) } : holeCenterAt(x, y);
+  S.draft = [{ p: { ...S.pos[src] } }];
+  cv.style.cursor = S.snap ? 'pointer' : 'crosshair'; draw();
+}
+function jsnapPick(x, y) {
+  jsnapHover(x, y); const sn = S.snap, J = S.jsnap; if (!J) return;
+  if (!sn) { toast(T('toast_jsnap_pick')); return; }
+  commitPose(); const jid = J.id;
+  S.pos = jointMoveSolve(jid, sn.p, designMap(S.model));
+  S.snap = null; S.draft = []; S.jsnap = null;
+  S.sel = { k: 'j', id: jid };
+  jointDropCommit(jid, sn, J.merge);
+  if (S.sel && S.sel.k === 'j' && !getJ(S.sel.id)) S.sel = null;
+  toolDone();
+}
+
 // ===== Quét chọn kiểu CAD + sao chép / dán khâu và part =====
 // Kéo chuột trái trên chỗ trống: trái → phải = khung "cửa sổ" (phần tử phải nằm trọn trong khung),
 // phải → trái = khung "chạm" (chỉ cần chạm khung). Shift / Ctrl: cộng thêm vào lựa chọn đang có.
@@ -7960,6 +8055,7 @@ cv.addEventListener('pointerdown', ev => {
   closeMenu(); hideSpeed();
   const [x, y] = evXY(ev); cv.setPointerCapture(ev.pointerId);
   if (ev.button === 1) { drag = { kind: 'pan', x, y, ox: S.view.ox, oy: S.view.oy, moved: true }; return; }
+  if (S.tool === 'jsnap') { jsnapPick(x, y); return; } // snap chốt / gối vào chốt hoặc tâm lỗ khác (menu chuột phải)
   if (S.tool === 'pathpick') { pathPick(x, y); return; } // chọn nét làm đường dẫn cho khớp
   if (S.tool.startsWith('syn')) { drag = synDown(x, y); return; } // tổng hợp: đặt tư thế / gối mong muốn
   if (S.tool === 'select') return selectDown(x, y, ev.shiftKey || ev.ctrlKey || ev.metaKey);
@@ -8032,6 +8128,7 @@ cv.addEventListener('pointermove', ev => {
   }
   if (isMPTool(t)) { mpHover(x, y); return; }
   if (t !== 'select') {
+    if (t === 'jsnap') { jsnapHover(x, y); return; }
     if (t === 'addhole' || t === 'addpt') { const j = hitJoint(x, y); S.snap = j ? { t: 'j', id: j, p: { ...S.pos[j] }, label: T('sn_joint', { n: jname(j) }) } : skSnap(x, y, { parts: true }); draw(); return; }
     if (t === 'slot' && !S.draft.length) { S.snap = snapAt(x, y, 'pt'); const l = hitLink(x, y); const host = S.slotHost || l; if (host) S.snap.label = T('t_slot') + ' ' + T('sl_on', { l: getL(host).name }); }
     else S.snap = snapAt(x, y, snapModeFor(t), {});
@@ -8050,10 +8147,8 @@ function dragMove(x, y, w) {
   if (drag.kind === 'box') { S.boxSel.x1 = x; S.boxSel.y1 = y; draw(); return; }
   if (drag.kind === 'pan') { if (Math.abs(x - drag.x) + Math.abs(y - drag.y) > 3) drag.moved = true; S.view.ox = drag.ox - (x - drag.x) / S.view.s; S.view.oy = drag.oy + (y - drag.y) / S.view.s; draw(); return; }
   if (drag.kind === 'joint') {
-    const j = getJ(drag.id); const own = new Set(linksOf(j.id).map(L => L.id));
-    const sameLinkJoints = new Set([j.id]); linksOf(j.id).forEach(L => L.joints.forEach(id => sameLinkJoints.add(id)));
-    S.snap = snapAt(x, y, 'joint', { joints: sameLinkJoints, links: own, merge: true, noSlot: j.fixed || !!j.slot, noLink: j.fixed });
-    S.pos = dragSolve(drag.id, S.snap.p, drag.start); drag.moved = true;
+    S.snap = jointDragSnap(drag.id, x, y, w); // chốt khác / tâm lỗ / rãnh / khâu / lưới (jsnap.js)
+    S.pos = jointMoveSolve(drag.id, S.snap.p, drag.start); drag.moved = true; // lỗ chốt trên part: dời lỗ, part đứng yên
     renderProps(true); draw(); return;
   }
   if (drag.kind === 'skxf') { xfDragMove(x, y, lastEv); return; }
@@ -8087,17 +8182,7 @@ function endDrag() {
   if (d.boolA && !d.moved) { if (d.kind === 'skxf') xfDragEnd(d); openBoolMenu(d.boolA, S.sel.id, d.cxy[0], d.cxy[1]); return; }
   if (d.boolA && d.moved) { S.msel = [S.sel]; }
   if (d.kind === 'pan' && !d.moved && S.tool === 'select') { S.sel = null; S.msel = []; renderList(); renderProps(); draw(); }
-  if (d.kind === 'joint' && d.moved) {
-    const sn = S.snap; S.snap = null; S.guides = [];
-    for (const id in S.pos) { const j = getJ(id); if (j) { j.x = S.pos[id].x; j.y = S.pos[id].y; } }
-    const j = getJ(d.id);
-    if (sn && sn.t === 'j' && sn.id !== d.id) {
-      if (S.model.links.some(L => L.joints.includes(d.id) && L.joints.includes(sn.id))) toast(T('toast_sameLink'));
-      else { const a = j.name, b = jname(sn.id); mergeJoints(d.id, sn.id); toast(T('toast_merged', { a, b })); }
-    } else if (sn && sn.t === 'slot') { refreshMotorPhases(); attachSlot(d.id, sn.id, true); return; }
-    else if (sn && sn.t === 'link') { const L = getL(sn.id); if (L && !L.joints.includes(d.id)) { L.joints.push(d.id); toast(T('toast_pinned', { j: j.name, l: L.name })); } }
-    refreshMotorPhases(); rebuild(); return;
-  }
+  if (d.kind === 'joint' && d.moved) { const sn = S.snap; S.snap = null; S.guides = []; jointDropCommit(d.id, sn); return; }
   if (d.kind === 'skxf') { xfDragEnd(d); return; }
   if (d.kind === 'body') { if (!d.moved) return; for (const id in S.pos) { const j = getJ(id); if (j) { j.x = S.pos[id].x; j.y = S.pos[id].y; } } refreshMotorPhases(); rebuild(); return; }
   if (d.kind && d.kind.startsWith('sk')) { skDragEnd(d); return; }
@@ -8265,7 +8350,7 @@ function setTool(t) {
 function updateHint() {
   const t = S.tool, n = S.draft.length; let h;
   const map = {
-    select: T('h_select'), mk_part: T('h_mkpart'), pathpick: T('h_pathpick', { j: esc((getJ(S.pathJoint) || {}).name || '') }), synpose: T('h_synpose'), synpivot: T('h_synpivot'), ph_grav: T('h_phys', { t: T('f_grav') }), ph_spr: T('h_phys', { t: T('f_spr') }), link: T(n ? 'h_link2' : 'h_link1'), cyl: T(n ? 'h_cyl2' : 'h_cyl1'), plate: T('h_plate'),
+    select: T('h_select'), mk_part: T('h_mkpart'), pathpick: T('h_pathpick', { j: esc((getJ(S.pathJoint) || {}).name || '') }), jsnap: T(S.jsnap && S.jsnap.merge ? 'h_jsnap' : 'h_jsnap_move', { j: esc((getJ(S.jsnap && S.jsnap.id) || {}).name || '') }), synpose: T('h_synpose'), synpivot: T('h_synpivot'), ph_grav: T('h_phys', { t: T('f_grav') }), ph_spr: T('h_phys', { t: T('f_spr') }), link: T(n ? 'h_link2' : 'h_link1'), cyl: T(n ? 'h_cyl2' : 'h_cyl1'), plate: T('h_plate'),
     slot: n ? T('h_slot2', { h: S.draft[0].host ? '(' + T('sl_on', { l: getL(S.draft[0].host).name }) + ')' : '' }) : T('h_slot1'),
     mdist: S.draft.length ? T(S.draft[0].t === 'e' ? 'h_mdist_e' : 'h_mdist_p') : T('h_mdist'), addpt: T('h_addpt', { l: esc((getL(S.addTo) || {}).name || '') }), addhole: S.addTo ? T('h_addhole', { l: esc((getL(S.addTo) || {}).name || '') }) : T('h_addhole0'),
     sk_line: T(S.skd.tarc ? 'h_sline_tarc' : 'h_sline'), sk_tarc: T('h_starc'), sk_carc: T('h_scarc'), sk_arc: T('h_sarc'), sk_circle: T('h_scircle'), sk_circle3: T('h_scircle3'), sk_rect: T('h_srect'), sk_crect: T('h_screct'), sk_spline: T('h_sspline'), sk_point: T('h_spoint'),
@@ -8346,6 +8431,7 @@ function menuItems(h) {
     it.push({ label: T('m_slh'), check: j.slider && Math.abs(j.slider.ang) < 1e-6, act: () => setSlider(j.id, 0) });
     it.push({ label: T('m_slv'), check: j.slider && Math.abs(j.slider.ang * R2D - 90) < 1e-6, act: () => setSlider(j.id, 90) });
     it.push(...pathMenuItems(j)); // chạy theo đường phác thảo
+    it.push({ sep: 1 }, ...jsnapMenuItems(j)); // snap vào chốt / gối / tâm lỗ khác (jsnap.js)
     it.push(...linMotorMenuItems(j)); // motor tịnh tiến đẩy khớp dọc rãnh ngang/dọc/đường
     it.push({ sep: 1 });
     it.push({ label: T('m_trace'), check: !!j.trace, act: () => toggleTrace(j.id) });

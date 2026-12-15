@@ -144,6 +144,7 @@ cv.addEventListener('pointerdown', ev => {
   closeMenu(); hideSpeed();
   const [x, y] = evXY(ev); cv.setPointerCapture(ev.pointerId);
   if (ev.button === 1) { drag = { kind: 'pan', x, y, ox: S.view.ox, oy: S.view.oy, moved: true }; return; }
+  if (S.tool === 'jsnap') { jsnapPick(x, y); return; } // snap chốt / gối vào chốt hoặc tâm lỗ khác (menu chuột phải)
   if (S.tool === 'pathpick') { pathPick(x, y); return; } // chọn nét làm đường dẫn cho khớp
   if (S.tool.startsWith('syn')) { drag = synDown(x, y); return; } // tổng hợp: đặt tư thế / gối mong muốn
   if (S.tool === 'select') return selectDown(x, y, ev.shiftKey || ev.ctrlKey || ev.metaKey);
@@ -216,6 +217,7 @@ cv.addEventListener('pointermove', ev => {
   }
   if (isMPTool(t)) { mpHover(x, y); return; }
   if (t !== 'select') {
+    if (t === 'jsnap') { jsnapHover(x, y); return; }
     if (t === 'addhole' || t === 'addpt') { const j = hitJoint(x, y); S.snap = j ? { t: 'j', id: j, p: { ...S.pos[j] }, label: T('sn_joint', { n: jname(j) }) } : skSnap(x, y, { parts: true }); draw(); return; }
     if (t === 'slot' && !S.draft.length) { S.snap = snapAt(x, y, 'pt'); const l = hitLink(x, y); const host = S.slotHost || l; if (host) S.snap.label = T('t_slot') + ' ' + T('sl_on', { l: getL(host).name }); }
     else S.snap = snapAt(x, y, snapModeFor(t), {});
@@ -234,10 +236,8 @@ function dragMove(x, y, w) {
   if (drag.kind === 'box') { S.boxSel.x1 = x; S.boxSel.y1 = y; draw(); return; }
   if (drag.kind === 'pan') { if (Math.abs(x - drag.x) + Math.abs(y - drag.y) > 3) drag.moved = true; S.view.ox = drag.ox - (x - drag.x) / S.view.s; S.view.oy = drag.oy + (y - drag.y) / S.view.s; draw(); return; }
   if (drag.kind === 'joint') {
-    const j = getJ(drag.id); const own = new Set(linksOf(j.id).map(L => L.id));
-    const sameLinkJoints = new Set([j.id]); linksOf(j.id).forEach(L => L.joints.forEach(id => sameLinkJoints.add(id)));
-    S.snap = snapAt(x, y, 'joint', { joints: sameLinkJoints, links: own, merge: true, noSlot: j.fixed || !!j.slot, noLink: j.fixed });
-    S.pos = dragSolve(drag.id, S.snap.p, drag.start); drag.moved = true;
+    S.snap = jointDragSnap(drag.id, x, y, w); // chốt khác / tâm lỗ / rãnh / khâu / lưới (jsnap.js)
+    S.pos = jointMoveSolve(drag.id, S.snap.p, drag.start); drag.moved = true; // lỗ chốt trên part: dời lỗ, part đứng yên
     renderProps(true); draw(); return;
   }
   if (drag.kind === 'skxf') { xfDragMove(x, y, lastEv); return; }
@@ -271,17 +271,7 @@ function endDrag() {
   if (d.boolA && !d.moved) { if (d.kind === 'skxf') xfDragEnd(d); openBoolMenu(d.boolA, S.sel.id, d.cxy[0], d.cxy[1]); return; }
   if (d.boolA && d.moved) { S.msel = [S.sel]; }
   if (d.kind === 'pan' && !d.moved && S.tool === 'select') { S.sel = null; S.msel = []; renderList(); renderProps(); draw(); }
-  if (d.kind === 'joint' && d.moved) {
-    const sn = S.snap; S.snap = null; S.guides = [];
-    for (const id in S.pos) { const j = getJ(id); if (j) { j.x = S.pos[id].x; j.y = S.pos[id].y; } }
-    const j = getJ(d.id);
-    if (sn && sn.t === 'j' && sn.id !== d.id) {
-      if (S.model.links.some(L => L.joints.includes(d.id) && L.joints.includes(sn.id))) toast(T('toast_sameLink'));
-      else { const a = j.name, b = jname(sn.id); mergeJoints(d.id, sn.id); toast(T('toast_merged', { a, b })); }
-    } else if (sn && sn.t === 'slot') { refreshMotorPhases(); attachSlot(d.id, sn.id, true); return; }
-    else if (sn && sn.t === 'link') { const L = getL(sn.id); if (L && !L.joints.includes(d.id)) { L.joints.push(d.id); toast(T('toast_pinned', { j: j.name, l: L.name })); } }
-    refreshMotorPhases(); rebuild(); return;
-  }
+  if (d.kind === 'joint' && d.moved) { const sn = S.snap; S.snap = null; S.guides = []; jointDropCommit(d.id, sn); return; }
   if (d.kind === 'skxf') { xfDragEnd(d); return; }
   if (d.kind === 'body') { if (!d.moved) return; for (const id in S.pos) { const j = getJ(id); if (j) { j.x = S.pos[id].x; j.y = S.pos[id].y; } } refreshMotorPhases(); rebuild(); return; }
   if (d.kind && d.kind.startsWith('sk')) { skDragEnd(d); return; }
@@ -449,7 +439,7 @@ function setTool(t) {
 function updateHint() {
   const t = S.tool, n = S.draft.length; let h;
   const map = {
-    select: T('h_select'), mk_part: T('h_mkpart'), pathpick: T('h_pathpick', { j: esc((getJ(S.pathJoint) || {}).name || '') }), synpose: T('h_synpose'), synpivot: T('h_synpivot'), ph_grav: T('h_phys', { t: T('f_grav') }), ph_spr: T('h_phys', { t: T('f_spr') }), link: T(n ? 'h_link2' : 'h_link1'), cyl: T(n ? 'h_cyl2' : 'h_cyl1'), plate: T('h_plate'),
+    select: T('h_select'), mk_part: T('h_mkpart'), pathpick: T('h_pathpick', { j: esc((getJ(S.pathJoint) || {}).name || '') }), jsnap: T(S.jsnap && S.jsnap.merge ? 'h_jsnap' : 'h_jsnap_move', { j: esc((getJ(S.jsnap && S.jsnap.id) || {}).name || '') }), synpose: T('h_synpose'), synpivot: T('h_synpivot'), ph_grav: T('h_phys', { t: T('f_grav') }), ph_spr: T('h_phys', { t: T('f_spr') }), link: T(n ? 'h_link2' : 'h_link1'), cyl: T(n ? 'h_cyl2' : 'h_cyl1'), plate: T('h_plate'),
     slot: n ? T('h_slot2', { h: S.draft[0].host ? '(' + T('sl_on', { l: getL(S.draft[0].host).name }) + ')' : '' }) : T('h_slot1'),
     mdist: S.draft.length ? T(S.draft[0].t === 'e' ? 'h_mdist_e' : 'h_mdist_p') : T('h_mdist'), addpt: T('h_addpt', { l: esc((getL(S.addTo) || {}).name || '') }), addhole: S.addTo ? T('h_addhole', { l: esc((getL(S.addTo) || {}).name || '') }) : T('h_addhole0'),
     sk_line: T(S.skd.tarc ? 'h_sline_tarc' : 'h_sline'), sk_tarc: T('h_starc'), sk_carc: T('h_scarc'), sk_arc: T('h_sarc'), sk_circle: T('h_scircle'), sk_circle3: T('h_scircle3'), sk_rect: T('h_srect'), sk_crect: T('h_screct'), sk_spline: T('h_sspline'), sk_point: T('h_spoint'),
