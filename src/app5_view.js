@@ -282,7 +282,7 @@ function draw() {
 
 // nét nháp, dấu bắt điểm, đường gióng
 function drawOverlay() {
-  const sn = S.snap;
+  const sn = S.snap; drawGrab();
   skOverlay();
   for (const g of S.guides) { const p = w2s(g.p); ctx.strokeStyle = colors.accent; ctx.globalAlpha = .55; ctx.setLineDash([3, 4]); ctx.lineWidth = 1; ctx.beginPath(); if (g.axis === 'x') { ctx.moveTo(p.x, 0); ctx.lineTo(p.x, H); } else { ctx.moveTo(0, p.y); ctx.lineTo(W, p.y); } ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; }
   if (S.tool !== 'select' && !isSkTool(S.tool) && (S.draft.length || sn)) {

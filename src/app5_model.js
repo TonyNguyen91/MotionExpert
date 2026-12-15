@@ -124,7 +124,8 @@ function updateUndoBtns() { document.getElementById('undo').disabled = !S.undo.l
 // ----- tư thế thiết kế -----
 // chạy được khi có motor, hoặc không motor nhưng có part trọng lực / lò xo (mô phỏng vật lý thuần: part rơi / về lò xo theo thời gian)
 const physOnly = () => !S.model.motors.length && typeof hasPhysParts === 'function' && hasPhysParts(S.model);
-const isRunnable = () => S.model.links.length && (S.model.motors.length || physOnly());
+// mô phỏng tự do (freesim.js): có khâu là chạy được — không motor, không vật lý thì chỉ chuyển động khi giữ chuột kéo
+const isRunnable = () => !!S.model.links.length;
 function commitPose() {
   for (const j of S.model.joints) if (S.pos[j.id]) { j.x = S.pos[j.id].x; j.y = S.pos[j.id].y; }
   // motor hành trình qua lại (xi lanh, mate/khớp tịnh tiến 'rec'): pha dựng lại từ độ dài → hai nghiệm ±acos; ghi nhánh hiện tại
