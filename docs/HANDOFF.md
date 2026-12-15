@@ -39,6 +39,7 @@ App đầy đủ: khâu/tấm/xi lanh/rãnh/motor, phác thảo kiểu Onshape, 
 - `tests/physics/REPORT.md`: mới kiểm chứng four-bar; chưa kiểm slider-crank, 6 khâu, va chạm, tự hãm, round-trip `.xcc`.
 
 ## Nhật ký thay đổi
+- 2026-12-15 — Kéo rãnh trên part / nền: kéo thân dời cả rãnh, kéo tay nắm hai đầu đổi từng đầu; bắt điểm vào chốt, gối, tâm lỗ, điểm phác thảo, đường tâm thanh; thả đầu rãnh lên chốt / gối thì tự gắn vào rãnh; part đứng yên.
 - 2026-12-15 — Mô phỏng tự do: nút Chạy luôn bấm được (kể cả không motor); đang chạy thì nhấn giữ chuột trái trên khâu / part / khớp rồi kéo để tương tác — cơ cấu đi theo ràng buộc và va chạm, khâu do motor dẫn kéo được cả motor (θ theo tay, thả ra motor chạy tiếp), part trọng lực tự do nhấc lên / ném được; part đứng yên không còn tự dừng mô phỏng.
 - 2026-12-15 — Rãnh trượt: bề rộng mặc định thích nghi theo zoom như chốt (rãnh nền vẽ kẹp 6–18 px); tạo rãnh trên MP dễ hơn (khâu chứa rãnh lấy theo điểm đầu hoặc cuối, bỏ khâu của gối vừa bắt); đầu rãnh bắt vào chốt/gối thì tự gắn vào rãnh; menu chuột phải rãnh: Gắn chốt / gối vào rãnh…; gối cố định nằm được trong rãnh của khâu/part (part trượt + xoay quanh gối, kiểu cần lắc có rãnh).
 - 2026-12-15 — Lỗ chốt trên part dời được (kéo, nhập X/Y, căn chỉnh) mà part đứng yên; kéo chốt / gối cố định bắt điểm vào chốt khác (thả = nối chung) hoặc tâm lỗ tròn vẽ trên part; menu chuột phải khớp thêm Snap nối vào chốt khác, Snap dời trùng tâm (không nối), công tắc bắt điểm khi kéo (Shift = kéo tự do).

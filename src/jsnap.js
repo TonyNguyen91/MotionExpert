@@ -101,3 +101,57 @@ function slotPinPick(x, y) {
   slotPinHover(x, y); const sn = S.snap, sid = S.slotPin; if (!sn) { toast(T('toast_slotpin_pick')); return; }
   S.snap = null; S.sel = { k: 'j', id: sn.id }; attachSlot(sn.id, sid, true); toolDone();
 }
+
+// ----- kéo rãnh thẳng (trên nền hoặc trên khâu / part): kéo thân = dời cả rãnh, kéo đầu rãnh = đổi đầu đó; khâu / part đứng yên.
+// Bắt điểm: chốt / gối → tâm lỗ tròn → điểm phác thảo → đường tâm thanh khác → lưới; Shift = tự do. Thả đầu rãnh lên chốt / gối → gắn luôn vào rãnh.
+function slotEnds(sl) { const w = slotWorld(sl, S.pos); return [w.a, w.b]; }
+function slotEndHit(sl, x, y) { const [a, b] = slotEnds(sl).map(w2s); const da = Math.hypot(a.x - x, a.y - y), db = Math.hypot(b.x - x, b.y - y); return Math.min(da, db) < 10 ? (da <= db ? 'a' : 'b') : null; }
+function slotDragStart(sid, x, y, w) {
+  const sl = getSlot(sid); if (!sl) return null;
+  if (sl.ent) { toast(T('toast_slot_ent_drag')); return { kind: 'locked', x0: x, y0: y, moved: true }; }
+  if (S.playing) togglePlay(); commitPose();
+  const [a, b] = slotEnds(sl), end = slotEndHit(sl, x, y);
+  return { kind: 'slotdrag', id: sid, end, w0: { x: w.x, y: w.y }, a0: { ...a }, b0: { ...b }, orig: { a: { ...sl.a }, b: { ...sl.b } }, moved: false };
+}
+function slotPointSnap(p, exLink) {
+  if (S.shiftDown) return { t: 'free', p: { ...p }, label: null };
+  const q = w2s(p);
+  const jh = hitJoint(q.x, q.y); if (jh) return { t: 'j', id: jh, p: { ...S.pos[jh] }, label: T('sn_joint', { n: jname(jh) }) };
+  const c = holeCenterAt(q.x, q.y); if (c) return c;
+  const sk = S.model.sketch, pm = SK.ptMap(sk); XF = skXform();
+  for (const id of SK.usedPts(sk)) { const sp = skP(id, pm); if (!sp) continue; const s = w2s(sp); if (Math.hypot(s.x - q.x, s.y - q.y) < 9) return { t: 'sp', id, p: { x: sp.x, y: sp.y }, label: T('sn_pt') }; }
+  for (const L of S.model.links) { // đường tâm thanh / tấm khác
+    if (L.id === exLink || L.kind === 'body' || L.kind === 'cyl') continue;
+    const pts = L.joints.map(id => S.pos[id]).filter(Boolean); if (pts.length < 2) continue; if (pts.length > 2) pts.push(pts[0]);
+    const r = polyNear(q.x, q.y, pts.map(w2s)); if (r.d < 7) return { t: 'ln', id: L.id, p: s2w(r.p.x, r.p.y), label: T('sn_onlink', { l: L.name }) };
+  }
+  return { t: 'grid', p: S.opt.snap ? { x: Math.round(p.x), y: Math.round(p.y) } : { ...p }, label: null };
+}
+function slotDragMove(d, w) {
+  const sl = getSlot(d.id); if (!sl) return;
+  if (!d.moved && Math.hypot(w.x - d.w0.x, w.y - d.w0.y) * S.view.s < 3) return; d.moved = true;
+  const dx = w.x - d.w0.x, dy = w.y - d.w0.y; let A = { x: d.a0.x + dx, y: d.a0.y + dy }, B = { x: d.b0.x + dx, y: d.b0.y + dy };
+  if (d.end === 'a') { S.snap = slotPointSnap(A, sl.link); A = S.snap.p; B = d.b0; }
+  else if (d.end === 'b') { S.snap = slotPointSnap(B, sl.link); B = S.snap.p; A = d.a0; }
+  else { // dời cả rãnh: bắt theo đầu rãnh gần chỗ nắm hơn
+    const near = Math.hypot(d.w0.x - d.a0.x, d.w0.y - d.a0.y) <= Math.hypot(d.w0.x - d.b0.x, d.w0.y - d.b0.y) ? 'a' : 'b';
+    S.snap = slotPointSnap(near === 'a' ? A : B, sl.link); const P = near === 'a' ? A : B, ox = S.snap.p.x - P.x, oy = S.snap.p.y - P.y;
+    A = { x: A.x + ox, y: A.y + oy }; B = { x: B.x + ox, y: B.y + oy }; d.near = near;
+  }
+  if (Math.hypot(B.x - A.x, B.y - A.y) < 0.5) return; // không cho rãnh dài 0
+  const D = designMap(S.model), conv = p => sl.link ? worldToLoc(sl.link, p, D) : { x: p.x, y: p.y };
+  sl.a = conv(A); sl.b = conv(B); draw();
+}
+function slotDragEnd(d) {
+  const sn = S.snap; S.snap = null; S.guides = []; const sl = getSlot(d.id); if (!sl || !d.moved) { draw(); return; }
+  if (!reassemble(baseCons())) { sl.a = d.orig.a; sl.b = d.orig.b; toast(T('toast_cant')); rebuild(); return; } // chốt / gối trong rãnh lắp lại theo rãnh mới
+  refreshMotorPhases(); rebuild();
+  const end = d.end || d.near;
+  if (sn && sn.t === 'j' && end && slotPinOk(sl, sn.id)) { const j = getJ(sn.id); if (!j.slot && !j.slider && !j.path) attachSlot(sn.id, sl.id, true); }
+  S.sel = { k: 's', id: sl.id }; renderProps();
+}
+// tay nắm hai đầu rãnh đang chọn
+function drawSlotHandles() {
+  if (!S.sel || S.sel.k !== 's') return; const sl = getSlot(S.sel.id); if (!sl || sl.ent) return;
+  for (const p of slotEnds(sl)) { const q = w2s(p); ctx.fillStyle = colors.panel; ctx.strokeStyle = colors.accent; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(q.x, q.y, 5, 0, TAU); ctx.fill(); ctx.stroke(); }
+}

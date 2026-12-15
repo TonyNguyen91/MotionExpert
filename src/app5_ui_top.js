@@ -184,6 +184,7 @@ function selectDown(x, y, add) {
       commitPose();
       drag = { kind: 'joint', id: h.id, start: designMap(S.model), moved: false };
     } else if (h.k === 'm') drag = { kind: 'meas', id: h.id };
+    else if (h.k === 's') drag = slotDragStart(h.id, x, y, w); // kéo rãnh / đầu rãnh (jsnap.js)
     else if ('ped'.includes(h.k)) drag = skDragStart(h, w);
     else if (h.k === 'l' && isBody(getL(h.id))) drag = bodyDragStart(h.id, w);
     else if (h.k === 'r') { const r = regionByKey(h.id), L = r && r.feature && getL(r.feature.link); drag = isBody(L) ? bodyDragStart(L.id, w) : xfDragStart(h.id, 'move', x, y); }
@@ -246,6 +247,7 @@ function dragMove(x, y, w) {
     S.pos = jointMoveSolve(drag.id, S.snap.p, drag.start); drag.moved = true; // lỗ chốt trên part: dời lỗ, part đứng yên
     renderProps(true); draw(); return;
   }
+  if (drag.kind === 'slotdrag') { slotDragMove(drag, w); return; }
   if (drag.kind === 'skxf') { xfDragMove(x, y, lastEv); return; }
   if (drag.kind === 'body') { if (!drag.moved && Math.hypot(w.x - drag.w0.x, w.y - drag.w0.y) * S.view.s < 3) return; bodyDragMove(drag, w); drag.moved = true; draw(); return; }
   if (drag.kind && drag.kind.startsWith('sk')) { skDragMove(x, y); return; }
@@ -279,6 +281,7 @@ function endDrag() {
   if (d.boolA && d.moved) { S.msel = [S.sel]; }
   if (d.kind === 'pan' && !d.moved && S.tool === 'select') { S.sel = null; S.msel = []; renderList(); renderProps(); draw(); }
   if (d.kind === 'joint' && d.moved) { const sn = S.snap; S.snap = null; S.guides = []; jointDropCommit(d.id, sn); return; }
+  if (d.kind === 'slotdrag') { slotDragEnd(d); return; }
   if (d.kind === 'skxf') { xfDragEnd(d); return; }
   if (d.kind === 'body') { if (!d.moved) return; for (const id in S.pos) { const j = getJ(id); if (j) { j.x = S.pos[id].x; j.y = S.pos[id].y; } } refreshMotorPhases(); rebuild(); return; }
   if (d.kind && d.kind.startsWith('sk')) { skDragEnd(d); return; }
