@@ -323,6 +323,11 @@ function solveLM(cons, start, opts) {
         const fy = () => toWorld(frameOf({ joints: s.fr }, P), s.loc).y, r = fy() - s.y, g = [], h = 1e-6;
         for (const id of s.fr) if (id in idx) for (const ax of ['x', 'y']) { const o = P[id][ax]; P[id][ax] = o + h; const r1 = fy() - s.y; P[id][ax] = o; g.push([idx[id] + (ax === 'y' ? 1 : 0), (r1 - r) / h]); }
         if (g.length) row(r, s.w, g);
+        if (s.x !== undefined) { // có cả x: điểm gắn trong khâu kéo về (x, y) — nắm kéo bằng chuột khi đang chạy (freesim.js)
+          const fx = () => toWorld(frameOf({ joints: s.fr }, P), s.loc).x, rx = fx() - s.x, gx = [];
+          for (const id of s.fr) if (id in idx) for (const ax of ['x', 'y']) { const o = P[id][ax]; P[id][ax] = o + h; const r1 = fx() - s.x; P[id][ax] = o; gx.push([idx[id] + (ax === 'y' ? 1 : 0), (r1 - rx) / h]); }
+          if (gx.length) row(rx, s.w, gx);
+        }
       } else if (s.id in idx) { const p = P[s.id]; row(p.x - s.x, s.w, [[idx[s.id], 1]]); row(p.y - s.y, s.w, [[idx[s.id] + 1, 1]]); }
     }
     return { rows, hard };

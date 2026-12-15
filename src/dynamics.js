@@ -93,6 +93,7 @@ function dynStep(D, P, dt, kin) {
   const mu0 = mu(), e = corE(), frames = {}, kf = {};
   const fr = id => frames[id] || (frames[id] = D.byId[id] ? dynFrame(D.byId[id]) : frameOf(getL(id), P));
   const kfr = id => kf[id] || (kf[id] = [frameOf(getL(id), kin.P0), frameOf(getL(id), kin.P1)]);
+  if (D.grab) dynGrabImpulse(D, dt); // đang cầm kéo bằng chuột (freesim.js)
   // lực ngoài: trọng lực, lò xo hồi vị
   for (const b of D.bodies) {
     if (b.gone) continue;

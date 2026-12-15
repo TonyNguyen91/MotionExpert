@@ -169,15 +169,23 @@ function physEnergy(P) {
   }
   return E;
 }
+// đứng yên / rơi hết → không dừng chạy nữa (mô phỏng tự do): nghỉ, chờ người dùng giữ chuột kéo
+let physIdle = false;
+function physRest(res) { if (!physIdle) toast(T(res === 'gone' ? 'toast_phys_gone' : 'toast_phys_rest') + ' ' + T('toast_free_drag')); physIdle = true; }
 function physTick(ts) {
   const rpm = +document.getElementById('rpm').value || 20, realDt = Math.min(0.05, (ts - last) / 1000);
+  if (S.grab) { if (physIdle) { physIdle = false; physCalm = 0; physBest = Infinity; physStall = 0; } }
+  else if (physIdle) return;
   if (!S.dyn || S.dyn.P !== S.pos) S.dyn = dynInit(S.pos) || false; // tạm dừng rồi chạy tiếp thì giữ vận tốc
   if (S.dyn) {
-    const P0 = S.pos, res = dynTick(S.dyn, realDt, rpm / 20, FRAME_MS);
+    const P0 = S.pos; grabSyncDyn(S.dyn);
+    const res = dynTick(S.dyn, realDt, rpm / 20, FRAME_MS);
+    if (S.grab && !grabIsDyn()) { const K = kinModel(S.pos), r = grabKinFrame(K.model, K.cons, S.pos, S.theta); S.pos = r.P; S.dyn.P = S.pos; } // nắm khâu / part bị ràng buộc
     hitCheck(P0, S.theta, S.pos, S.theta, true);
-    if (res) { togglePlay(); toast(T(res === 'gone' ? 'toast_phys_gone' : 'toast_phys_rest')); } else collCheckStop();
+    if (res && !S.grab) physRest(res); else collCheckStop();
     afterMove(); return;
   }
+  if (S.grab) { const r = grabKinFrame(S.model, S.cons, S.pos, S.theta); hitCheck(S.pos, S.theta, r.P, S.theta, true); S.pos = r.P; collCheckStop(); afterMove(); return; }
   physAcc = Math.min(physAcc + realDt * PHYS_HZ * rpm / 20, 12);
   const t0 = performance.now(); let P = S.pos, fail = false;
   while (physAcc >= 1) {
@@ -194,7 +202,7 @@ function physTick(ts) {
   }
   S.pos = P;
   if (fail) { togglePlay(); toast(T('toast_phys_fail')); }
-  else if (physCalm >= 3) { togglePlay(); toast(T('toast_phys_rest')); }
+  else if (physCalm >= 3) physRest('rest');
   else collCheckStop();
   afterMove();
 }
@@ -209,7 +217,8 @@ function togglePlay() {
   S.lastCur = null;
   if (S.playing) { mmSingleInit(); const w = mmLimitCheck(); if (w) toast(w, 7000); }
   if (S.playing) { const c = collNow(), ph = physPairs(); collWas = !!(c && c.list.some(o => !isContact(o, ph))); }
-  physAcc = 0; physCalm = 0; physBest = Infinity; physStall = 0;
+  physAcc = 0; physCalm = 0; physBest = Infinity; physStall = 0; physIdle = false; S.grab = null;
+  updateHint(); cv.style.cursor = '';
   last = 0; if (S.playing) requestAnimationFrame(tick);
 }
 document.getElementById('play').onclick = togglePlay;
@@ -218,6 +227,19 @@ const FRAME_MS = 10; // thời gian giải tối đa mỗi khung hình (để c�
 function tick(ts) {
   if (!S.playing) return;
   if (last && physOnly()) { physTick(ts); last = ts; if (S.playing) requestAnimationFrame(tick); return; }
+  if (last && freeOnly()) { // mô phỏng tự do thuần: chỉ chuyển động khi giữ chuột kéo
+    if (S.grab) { const r = grabKinFrame(S.model, S.cons, S.pos, S.theta); if (r.P !== S.pos) { hitCheck(S.pos, S.theta, r.P, S.theta, true); S.pos = r.P; collCheckStop(); afterMove(); } }
+    last = ts; requestAnimationFrame(tick); return;
+  }
+  if (last && S.grab && !grabIsDyn()) { // có motor, đang nắm khâu / part: tay cầm lái (θ đi theo tay nếu khâu do motor dẫn), motor tạm không tự quay
+    const rdt = Math.min(0.05, (ts - last) / 1000), hyb = dynMotorOn() && (S.dyn && S.dyn.P === S.pos ? S.dyn : (S.dyn = dynInit(S.pos) || false));
+    const K = hyb ? kinModel(S.pos) : { model: S.model, cons: S.cons }, P0 = S.pos, th0 = S.theta, r = grabKinFrame(K.model, K.cons, S.pos, S.theta);
+    let P = r.P;
+    if (hyb) { grabSyncDyn(hyb); P = dynHybrid(hyb, P0, P, rdt, DYN_BUDGET); } else if (P !== P0) hitCheck(P0, th0, P, r.th);
+    if (r.th !== th0) mmSingleAdvance(r.th - th0);
+    S.pos = P; S.theta = r.th; if (hyb) hyb.P = P; collCheckStop(); afterMove();
+    last = ts; requestAnimationFrame(tick); return;
+  }
   if (last) {
     const rpm = +document.getElementById('rpm').value || 20, lim = S.model.drive.limit;
     // chế độ lai: thời gian mô phỏng của khung co lại khi động lực học không kịp (D.cost ms/bước con) → motor và bi cùng chậm, không lệch nhau
@@ -243,7 +265,7 @@ function tick(ts) {
     }
     if (hyb) { // động lực học cho đúng khoảng thời gian ứng với góc motor đã đi (motor chậm lại vì quá ngân sách thì bi cũng chậm theo)
       const rt = Math.abs(dDeg) > 1e-9 ? Math.min(1, Math.abs(th - S.theta) * R2D / Math.abs(dDeg)) : 1, T = rdt * dsc * (fail ? 1 : rt);
-      const Q = dynHybrid(hyb, P0, P, T, DYN_BUDGET); hitCheck(P0, S.theta, Q, th, true); P = Q;
+      grabSyncDyn(hyb); const Q = dynHybrid(hyb, P0, P, T, DYN_BUDGET); hitCheck(P0, S.theta, Q, th, true); P = Q;
       if (fail) { S.pos = P; hyb.P = P; } // cơ cấu kẹt: bi vẫn chuyển động trong khung này
     }
     if (th !== S.theta && fail && S.jamInfo) { mmSingleAdvance(th - S.theta); S.pos = P; S.theta = th; } // đã đi được một đoạn rồi mới kẹt → chạy tiếp nhánh kẹt bên dưới

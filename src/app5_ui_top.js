@@ -160,6 +160,7 @@ cv.addEventListener('pointerdown', ev => {
 });
 function selectDown(x, y, add) {
   const w = s2w(x, y);
+  if (S.playing) { const g = grabStart(x, y); if (g) { drag = { kind: g === 'none' ? 'none' : 'grab' }; cv.style.cursor = g === 'none' ? 'not-allowed' : 'grabbing'; draw(); return; } } // đang chạy: giữ chuột kéo cơ cấu / part (freesim.js)
   const gz = hitGizmo(x, y); if (gz && !lockedItem(S.sel)) { drag = xfDragStart(S.sel.id, gz, x, y); return; }
   const sh = synHit(x, y); if (sh) { drag = { kind: 'syn', h: sh, moved: false }; return; } // kéo tư thế tổng hợp
   const bh = bgHandleHit(x, y); if (bh) { drag = bgXfStart(bh, x, y); return; } // tay nắm ảnh nền: góc = đổi kích thước, tròn = xoay
@@ -228,7 +229,9 @@ cv.addEventListener('pointermove', ev => {
   }
   const h = hitAny(x, y);
   const same = (h && S.hover && h.k === S.hover.k && h.id === S.hover.id) || (!h && !S.hover);
-  S.hover = h; const gz = hitGizmo(x, y), bh = !gz && bgHandleHit(x, y); cv.style.cursor = gz === 'rot' || (bh && bh.k === 'rot') ? 'alias' : gz === 'scale' || bh ? 'nwse-resize' : h ? ('jper'.includes(h.k) ? 'move' : 'pointer') : (bgHit(w) ? 'move' : 'grab');
+  S.hover = h; const gz = hitGizmo(x, y), bh = !gz && bgHandleHit(x, y);
+  if (S.playing) { cv.style.cursor = h && 'jlr'.includes(h.k) ? 'grab' : 'default'; if (!same) { draw(); highlightRow(); } return; } // đang chạy: giữ chuột để kéo
+  cv.style.cursor = gz === 'rot' || (bh && bh.k === 'rot') ? 'alias' : gz === 'scale' || bh ? 'nwse-resize' : h ? ('jper'.includes(h.k) ? 'move' : 'pointer') : (bgHit(w) ? 'move' : 'grab');
   if (!same) { draw(); highlightRow(); }
 });
 function dragMove(x, y, w) {
@@ -236,6 +239,7 @@ function dragMove(x, y, w) {
   if (drag.kind === 'pathandle') { patDrag(x, y); return; }
   if (drag.kind === 'mpmove' || drag.kind === 'mppathandle') { mpDragMove(drag, x, y, w); return; }
   if (drag.kind === 'box') { S.boxSel.x1 = x; S.boxSel.y1 = y; draw(); return; }
+  if (drag.kind === 'grab') { if (S.grab) S.grab.t = { x: w.x, y: w.y }; draw(); return; } // vòng mô phỏng kéo điểm nắm về con trỏ
   if (drag.kind === 'pan') { if (Math.abs(x - drag.x) + Math.abs(y - drag.y) > 3) drag.moved = true; S.view.ox = drag.ox - (x - drag.x) / S.view.s; S.view.oy = drag.oy + (y - drag.y) / S.view.s; draw(); return; }
   if (drag.kind === 'joint') {
     S.snap = jointDragSnap(drag.id, x, y, w); // chốt khác / tâm lỗ / rãnh / khâu / lưới (jsnap.js)
@@ -266,6 +270,7 @@ function endDrag() {
   if (!drag) return; const d = drag; drag = null;
   if (d.unsel && !d.moved) { if (d.kind === 'skxf') xfDragEnd(d); else if (d.kind && d.kind.startsWith('sk')) skDragEnd(d); unselect(d.unsel); return; }
   if (d.kind === 'box') { boxSelectEnd(S.boxSel); return; }
+  if (d.kind === 'grab') { S.grab = null; cv.style.cursor = ''; draw(); return; } // thả: part động giữ vận tốc (ném), cơ cấu motor chạy tiếp
   if (d.kind === 'trimstroke') { trimStrokeEnd(d); return; }
   if (d.kind === 'mpmove' || d.kind === 'mppathandle') { mpDragEnd(d); return; }
   if (d.kind === 'syn') { synUp(d); return; }
@@ -450,7 +455,7 @@ function setTool(t) {
 function updateHint() {
   const t = S.tool, n = S.draft.length; let h;
   const map = {
-    select: T('h_select'), mk_part: T('h_mkpart'), pathpick: T('h_pathpick', { j: esc((getJ(S.pathJoint) || {}).name || '') }), slotpin: T('h_slotpin', { s: esc((getSlot(S.slotPin) || {}).name || '') }), jsnap: T(S.jsnap && S.jsnap.merge ? 'h_jsnap' : 'h_jsnap_move', { j: esc((getJ(S.jsnap && S.jsnap.id) || {}).name || '') }), synpose: T('h_synpose'), synpivot: T('h_synpivot'), ph_grav: T('h_phys', { t: T('f_grav') }), ph_spr: T('h_phys', { t: T('f_spr') }), link: T(n ? 'h_link2' : 'h_link1'), cyl: T(n ? 'h_cyl2' : 'h_cyl1'), plate: T('h_plate'),
+    select: T(S.playing ? 'h_select_play' : 'h_select'), mk_part: T('h_mkpart'), pathpick: T('h_pathpick', { j: esc((getJ(S.pathJoint) || {}).name || '') }), slotpin: T('h_slotpin', { s: esc((getSlot(S.slotPin) || {}).name || '') }), jsnap: T(S.jsnap && S.jsnap.merge ? 'h_jsnap' : 'h_jsnap_move', { j: esc((getJ(S.jsnap && S.jsnap.id) || {}).name || '') }), synpose: T('h_synpose'), synpivot: T('h_synpivot'), ph_grav: T('h_phys', { t: T('f_grav') }), ph_spr: T('h_phys', { t: T('f_spr') }), link: T(n ? 'h_link2' : 'h_link1'), cyl: T(n ? 'h_cyl2' : 'h_cyl1'), plate: T('h_plate'),
     slot: n ? T('h_slot2', { h: S.draft[0].host ? '(' + T('sl_on', { l: getL(S.draft[0].host).name }) + ')' : '' }) : T('h_slot1'),
     mdist: S.draft.length ? T(S.draft[0].t === 'e' ? 'h_mdist_e' : 'h_mdist_p') : T('h_mdist'), addpt: T('h_addpt', { l: esc((getL(S.addTo) || {}).name || '') }), addhole: S.addTo ? T('h_addhole', { l: esc((getL(S.addTo) || {}).name || '') }) : T('h_addhole0'),
     sk_line: T(S.skd.tarc ? 'h_sline_tarc' : 'h_sline'), sk_tarc: T('h_starc'), sk_carc: T('h_scarc'), sk_arc: T('h_sarc'), sk_circle: T('h_scircle'), sk_circle3: T('h_scircle3'), sk_rect: T('h_srect'), sk_crect: T('h_screct'), sk_spline: T('h_sspline'), sk_point: T('h_spoint'),
