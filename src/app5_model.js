@@ -204,7 +204,7 @@ function cleanup() {
   m.slots = m.slots.filter(s => s.ent ? m.sketch.ents.some(e => e.id === s.ent) : !s.link || getL(s.link));
   for (const s of m.slots) if (s.ent) { const e = m.sketch.ents.find(q => q.id === s.ent); s.link = e.owner && getL(e.owner) ? e.owner : null; } // rãnh theo nét: khâu chủ = khâu sở hữu nét
   for (const j of m.joints) {
-    if (j.slot && (!getSlot(j.slot) || j.fixed || (getSlot(j.slot).link && getL(getSlot(j.slot).link).joints.includes(j.id)))) j.slot = null;
+    if (j.slot && (!getSlot(j.slot) || (j.fixed && !getSlot(j.slot).link) || (getSlot(j.slot).link && getL(getSlot(j.slot).link).joints.includes(j.id)))) j.slot = null;
   }
   m.motors = m.motors.filter(mo => mo.lin ? linMotorValid(m, mo) : mo.mate ? (m.mates || []).some(q => q.id === mo.mate && (q.type === 'rev' || (q.type === 'sld' && q.drv))) : mo.cyl ? (getL(mo.cyl) && getL(mo.cyl).kind === 'cyl') : (getJ(mo.joint) && getL(mo.link) && getL(mo.link).joints.includes(mo.joint) && getJ(mo.joint).fixed && getL(mo.link).kind !== 'cyl'));
   pruneMeasures(); dropPartCrossCons(); cleanSplines();
@@ -269,7 +269,7 @@ function dragSolve(jid, target, start) {
 // ===== Thao tác chỉnh sửa =====
 function toggleFixed(jid) {
   commitPose(); const j = getJ(jid); j.fixed = !j.fixed;
-  if (j.fixed) { j.slider = null; j.slot = null; } else { S.model.motors = S.model.motors.filter(m => m.joint !== jid); delete lk(j).pos; }
+  if (j.fixed) { j.slider = null; if (!linkSlotOf(j)) j.slot = null; delete j.path; } else { S.model.motors = S.model.motors.filter(m => m.joint !== jid); delete lk(j).pos; }
   rebuild();
 }
 function setMotor(jid, lid) {
@@ -277,7 +277,7 @@ function setMotor(jid, lid) {
   const had = S.model.motors.find(m => m.joint === jid && m.link === lid);
   S.model.motors = S.model.motors.filter(m => m.joint !== jid);
   if (!had) {
-    j.fixed = true; j.slider = null; j.slot = null;
+    j.fixed = true; j.slider = null; if (!linkSlotOf(j)) j.slot = null; delete j.path;
     S.model.motors.push({ id: uid('M'), joint: jid, link: lid, ratio: 1, phase: 0 }); refreshMotorPhases();
     toast(T('toast_motor_set', { j: j.name, l: getL(lid).name }));
   }
@@ -299,6 +299,17 @@ function attachSlot(jid, sid, toastIt) {
   commitPose(); const j = getJ(jid);
   if (!sid) { j.slot = null; rebuild(); return; }
   const sl = getSlot(sid), old = { x: j.x, y: j.y };
+  if (j.fixed && sl.link) { // gối cố định vào rãnh của khâu / part: gối đứng yên, khâu (part) tự dời cho rãnh đi qua gối
+    if (getL(sl.link).joints.includes(jid)) { toast(T('toast_sameLink')); return; }
+    j.slot = sid; j.slider = null; delete j.path;
+    const bj = S.model.joints.map(q => ({ id: q.id, x: q.x, y: q.y }));
+    if (!reassemble(baseCons())) { // không dời được khâu (bị ghim) → đưa gối về đường tâm rãnh
+      bj.forEach(o => { const q = getJ(o.id); if (q) { q.x = o.x; q.y = o.y; } });
+      const f = slotFoot(sl, j, designMap(S.model)); if (f && !lk(j).pos) { j.x = f.x; j.y = f.y; reassemble(baseCons()); }
+    }
+    if (toastIt) toast(T('toast_slotted', { j: j.name, s: sl.name }));
+    refreshMotorPhases(); rebuild(); return;
+  }
   if (sl.ent) { // rãnh theo nét phác thảo: đặt khớp lên chân vuông góc của đường (lỗ chốt của part → dời cả part như chạy theo đường)
     const g = pathGeom(S.model, sl.ent); if (!g) return;
     const ev = pathEval(g, { x: j.x, y: j.y }, designMap(S.model)), body = S.model.links.find(L => L.kind === 'body' && L.joints.includes(jid));
@@ -318,6 +329,14 @@ function attachSlot(jid, sid, toastIt) {
   reassemble(cons);
   if (toastIt) toast(T('toast_slotted', { j: j.name, s: sl.name }));
   rebuild();
+}
+// rãnh trên khâu / part của khớp (gối cố định được phép nằm trong loại rãnh này)
+function linkSlotOf(j) { const sl = j && j.slot && getSlot(j.slot); return sl && sl.link ? sl : null; }
+// chân vuông góc của điểm j lên đường tâm rãnh (tư thế D)
+function slotFoot(sl, j, D) {
+  if (sl.ent) { const g = pathGeom(S.model, sl.ent); return g ? pathEval(g, { x: j.x, y: j.y }, D).foot : null; }
+  const w = slotWorld(sl, D), dx = w.b.x - w.a.x, dy = w.b.y - w.a.y, l2 = dx * dx + dy * dy || 1;
+  const t = Math.max(0, Math.min(1, ((j.x - w.a.x) * dx + (j.y - w.a.y) * dy) / l2)); return { x: w.a.x + t * dx, y: w.a.y + t * dy };
 }
 function toggleTrace(jid) { commitPose(); const j = getJ(jid); j.trace = !j.trace; rebuild(); }
 function toggleLockPos(jid) { const j = getJ(jid); if (lk(j).pos) delete j.lock.pos; else j.lock.pos = 1; changed(); }

@@ -153,9 +153,10 @@ function compile(model, opts = {}) {
   }
   const slots = model.slots || [];
   for (const j of model.joints) {
-    if (j.fixed) continue;
-    if (j.path) { const g = pathGeom(model, j.path.ent); if (g) cons.push({ t: 'pc', a: j.id, g, path: j.path.ent }); continue; }
-    if (j.slider) cons.push({ t: 's', a: j.id, ox: j.x, oy: j.y, ang: j.slider.ang });
+    // gối cố định chỉ nằm được trong rãnh TRÊN KHÂU / PART (khâu trượt + xoay quanh chốt đứng yên); rãnh nền, đường, rãnh vô hạn thì bỏ
+    if (j.fixed) { const sf = j.slot && slots.find(s => s.id === j.slot); if (!sf || !sf.link) continue; }
+    if (j.path && !j.fixed) { const g = pathGeom(model, j.path.ent); if (g) cons.push({ t: 'pc', a: j.id, g, path: j.path.ent }); continue; }
+    if (j.slider && !j.fixed) cons.push({ t: 's', a: j.id, ox: j.x, oy: j.y, ang: j.slider.ang });
     const sl = j.slot && slots.find(s => s.id === j.slot);
     if (sl && sl.ent) { const g = pathGeom(model, sl.ent); if (g && !(g.own && model.links.some(L => L.id === sl.link && L.joints.includes(j.id)))) cons.push({ t: 'pc', a: j.id, g, path: sl.ent, slot: sl.id }); }
     else if (sl && !sl.link) cons.push({ t: 's', a: j.id, ox: sl.a.x, oy: sl.a.y, ang: Math.atan2(sl.b.y - sl.a.y, sl.b.x - sl.a.x), slot: sl.id });
@@ -210,6 +211,7 @@ function dof(model) {
   let F = 0; for (const id of used) if (!fixed.has(id)) F++;
   let C = 0;
   for (const L of model.links) for (const [a, b] of rigidPairs(L)) if (!(fixed.has(a) && fixed.has(b))) C++;
+  for (const j of model.joints) if (j.fixed && j.slot && (model.slots || []).some(s => s.id === j.slot && s.link)) C++; // gối cố định trong rãnh của khâu
   for (const j of model.joints) if (!j.fixed && used.has(j.id)) { if (j.path) { C++; continue; } if (j.slider) C++; if (j.slot && (model.slots || []).some(s => s.id === j.slot)) C++; }
   for (const m of model.mates || []) C += mateCount(m);
   return 2 * F - C;
@@ -368,8 +370,8 @@ function movingVars(model) {
 function violation(model, pos) {
   const tol = 0.05;
   for (const j of model.joints) {
-    if (!j.slot || j.fixed) continue;
-    const sl = (model.slots || []).find(s => s.id === j.slot); if (!sl) continue;
+    if (!j.slot) continue;
+    const sl = (model.slots || []).find(s => s.id === j.slot); if (!sl || (j.fixed && !sl.link)) continue;
     if (sl.ent) { const g = pathGeom(model, sl.ent); if (g && g.type !== 'circle' && !g.closed && pos[j.id] && pathEval(g, pos[j.id], pos).out > tol) return { kind: 'slot', id: sl.id, joint: j.id }; continue; } // đầu rãnh cong
     let A, B;
     if (!sl.link) { A = sl.a; B = sl.b; }

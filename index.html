@@ -1113,9 +1113,10 @@ function compile(model, opts = {}) {
   }
   const slots = model.slots || [];
   for (const j of model.joints) {
-    if (j.fixed) continue;
-    if (j.path) { const g = pathGeom(model, j.path.ent); if (g) cons.push({ t: 'pc', a: j.id, g, path: j.path.ent }); continue; }
-    if (j.slider) cons.push({ t: 's', a: j.id, ox: j.x, oy: j.y, ang: j.slider.ang });
+    // gối cố định chỉ nằm được trong rãnh TRÊN KHÂU / PART (khâu trượt + xoay quanh chốt đứng yên); rãnh nền, đường, rãnh vô hạn thì bỏ
+    if (j.fixed) { const sf = j.slot && slots.find(s => s.id === j.slot); if (!sf || !sf.link) continue; }
+    if (j.path && !j.fixed) { const g = pathGeom(model, j.path.ent); if (g) cons.push({ t: 'pc', a: j.id, g, path: j.path.ent }); continue; }
+    if (j.slider && !j.fixed) cons.push({ t: 's', a: j.id, ox: j.x, oy: j.y, ang: j.slider.ang });
     const sl = j.slot && slots.find(s => s.id === j.slot);
     if (sl && sl.ent) { const g = pathGeom(model, sl.ent); if (g && !(g.own && model.links.some(L => L.id === sl.link && L.joints.includes(j.id)))) cons.push({ t: 'pc', a: j.id, g, path: sl.ent, slot: sl.id }); }
     else if (sl && !sl.link) cons.push({ t: 's', a: j.id, ox: sl.a.x, oy: sl.a.y, ang: Math.atan2(sl.b.y - sl.a.y, sl.b.x - sl.a.x), slot: sl.id });
@@ -1170,6 +1171,7 @@ function dof(model) {
   let F = 0; for (const id of used) if (!fixed.has(id)) F++;
   let C = 0;
   for (const L of model.links) for (const [a, b] of rigidPairs(L)) if (!(fixed.has(a) && fixed.has(b))) C++;
+  for (const j of model.joints) if (j.fixed && j.slot && (model.slots || []).some(s => s.id === j.slot && s.link)) C++; // gối cố định trong rãnh của khâu
   for (const j of model.joints) if (!j.fixed && used.has(j.id)) { if (j.path) { C++; continue; } if (j.slider) C++; if (j.slot && (model.slots || []).some(s => s.id === j.slot)) C++; }
   for (const m of model.mates || []) C += mateCount(m);
   return 2 * F - C;
@@ -1328,8 +1330,8 @@ function movingVars(model) {
 function violation(model, pos) {
   const tol = 0.05;
   for (const j of model.joints) {
-    if (!j.slot || j.fixed) continue;
-    const sl = (model.slots || []).find(s => s.id === j.slot); if (!sl) continue;
+    if (!j.slot) continue;
+    const sl = (model.slots || []).find(s => s.id === j.slot); if (!sl || (j.fixed && !sl.link)) continue;
     if (sl.ent) { const g = pathGeom(model, sl.ent); if (g && g.type !== 'circle' && !g.closed && pos[j.id] && pathEval(g, pos[j.id], pos).out > tol) return { kind: 'slot', id: sl.id, joint: j.id }; continue; } // đầu rãnh cong
     let A, B;
     if (!sl.link) { A = sl.a; B = sl.b; }
@@ -2153,13 +2155,13 @@ const I18N = {
     h_select: '<b>Chọn:</b> bấm liên tiếp để chọn nhiều (bấm lại để bỏ) · Space bỏ chọn tất cả · Shift+Space chạy/dừng · kéo khớp để sửa · kéo chuột trái trên chỗ trống để quét chọn (trái→phải: nằm trọn, phải→trái: chạm) · kéo chuột phải / giữa để dời màn hình · Ctrl+C / Ctrl+V chép khâu, part · thả khớp lên khớp / rãnh / khâu khác để nối · giữ chuột phải kéo biên dạng kín để dời (Shift xoay, Ctrl tỉ lệ) · bấm chuột phải để tùy chỉnh',
     h_link1: '<b>Khâu:</b> bấm điểm đầu', h_link2: '<b>Khâu:</b> bấm điểm cuối', h_cyl1: '<b>Xi lanh:</b> bấm khớp đầu thân xi lanh', h_cyl2: '<b>Xi lanh:</b> bấm khớp đầu cần đẩy',
     h_plate: '<b>Tấm:</b> bấm lần lượt các khớp · Enter, bấm đúp hoặc chuột phải để kết thúc',
-    h_slot1: '<b>Rãnh:</b> bấm điểm đầu rãnh (bấm trên khâu để tạo rãnh trên khâu đó) · bấm vào một nét phác thảo (đoạn, cung, tròn, spline) để tạo rãnh theo nét đó', toast_pslot: 'Đã tạo rãnh {s} theo {e} — kéo khớp vào rãnh để gắn', f_spath: 'Theo nét', h_slot2: '<b>Rãnh:</b> bấm điểm cuối rãnh {h}',
+    h_slot1: '<b>Rãnh:</b> bấm điểm đầu rãnh (bấm trên khâu / MP để tạo rãnh trên đó; bắt đầu hoặc cuối rãnh vào chốt / gối thì chốt / gối đó được gắn luôn vào rãnh) · bấm vào một nét phác thảo (đoạn, cung, tròn, spline) để tạo rãnh theo nét đó', toast_pslot: 'Đã tạo rãnh {s} theo {e} — kéo khớp vào rãnh để gắn', f_spath: 'Theo nét', h_slot2: '<b>Rãnh:</b> bấm điểm cuối rãnh {h}',
     h_line: '<b>Đoạn thẳng:</b> bấm hai điểm', h_rect: '<b>Chữ nhật:</b> bấm hai góc đối', h_circle1: '<b>Tròn:</b> bấm tâm', h_circle2: '<b>Tròn:</b> bấm để chọn bán kính',
     h_poly: '<b>Đa giác:</b> bấm các đỉnh · Enter hoặc bấm đúp để đóng', h_sketch_tip: ' · bắt đầu vẽ trên một khâu để hợp nhất vào khâu đó',
     h_mdist: '<b>Đo:</b> bấm điểm hoặc cạnh · 2 điểm → khoảng cách · 1 cạnh rồi bấm chỗ trống → độ dài · 2 cạnh song song → khoảng cách · 2 cạnh chéo → góc', h_mdist_e: '<b>Đo:</b> bấm cạnh thứ hai (song song → khoảng cách, chéo → góc), một điểm (→ khoảng cách điểm–cạnh), hoặc bấm chỗ trống / Enter để lấy độ dài cạnh', h_mdist_p: '<b>Đo:</b> bấm điểm thứ hai, hoặc một cạnh (→ khoảng cách điểm–cạnh)',
     mk_dist: 'Khoảng cách', mk_ang: 'Góc', mk_elen: 'Độ dài cạnh', mk_edist: 'Khoảng cách 2 cạnh', mk_pldist: 'Khoảng cách điểm–cạnh', mk_eang: 'Góc 2 cạnh',
     h_addpt: '<b>Điểm vẽ:</b> bấm vị trí điểm gắn cứng trên khâu {l}', h_esc: ' · Esc để hủy',
-    sn_joint: 'Khớp {n}', sn_hole: 'Tâm lỗ', m_jsnap: 'Snap: nối vào chốt khác…', m_jsnap_move: 'Snap: dời trùng tâm (không nối)…', m_jsnap_drag: 'Bắt điểm khi kéo chốt', toast_jsnap_on: 'Đã bật bắt điểm khi kéo chốt / gối', toast_jsnap_off: 'Đã tắt bắt điểm khi kéo chốt / gối (kéo tự do)', h_jsnap: '<b>Snap {j}:</b> bấm vào chốt / gối khác để dời tới và nối chung, hoặc tâm lỗ tròn để dời tới', h_jsnap_move: '<b>Dời {j}:</b> bấm vào chốt / gối hoặc tâm lỗ tròn để dời tới đúng tâm (không nối)', toast_jsnap_pick: 'Hãy bấm vào một chốt / gối hoặc tâm lỗ tròn', toast_jsnap_moved: 'Đã dời {j} tới tâm', sn_slot: 'Vào rãnh {n}', sn_link: 'Ghim lên khâu {n}', sn_vertex: 'Đỉnh', sn_merge: 'Nối vào khớp {n}', sn_center: 'Tâm',
+    sn_joint: 'Khớp {n}', sn_hole: 'Tâm lỗ', m_slotpin: 'Gắn chốt / gối vào rãnh…', sn_slotpin: 'Gắn {j} vào {s}', sn_slotj: 'Gắn {j} vào rãnh', toast_slotpin_pick: 'Hãy bấm vào một chốt hoặc gối (không thuộc khâu chứa rãnh)', h_slotpin: '<b>Rãnh {s}:</b> bấm vào chốt hoặc gối cố định để gắn vào rãnh (gối đứng yên, khâu / part tự dời cho rãnh đi qua gối)', m_jsnap: 'Snap: nối vào chốt khác…', m_jsnap_move: 'Snap: dời trùng tâm (không nối)…', m_jsnap_drag: 'Bắt điểm khi kéo chốt', toast_jsnap_on: 'Đã bật bắt điểm khi kéo chốt / gối', toast_jsnap_off: 'Đã tắt bắt điểm khi kéo chốt / gối (kéo tự do)', h_jsnap: '<b>Snap {j}:</b> bấm vào chốt / gối khác để dời tới và nối chung, hoặc tâm lỗ tròn để dời tới', h_jsnap_move: '<b>Dời {j}:</b> bấm vào chốt / gối hoặc tâm lỗ tròn để dời tới đúng tâm (không nối)', toast_jsnap_pick: 'Hãy bấm vào một chốt / gối hoặc tâm lỗ tròn', toast_jsnap_moved: 'Đã dời {j} tới tâm', sn_slot: 'Vào rãnh {n}', sn_link: 'Ghim lên khâu {n}', sn_vertex: 'Đỉnh', sn_merge: 'Nối vào khớp {n}', sn_center: 'Tâm',
     toast_saved: 'Đã lưu', toast_savefail: 'Chưa lưu được file', toast_declined: 'Đã hủy lưu', toast_loaded: 'Đã mở dự án', toast_badfile: 'File không đúng định dạng dự án',
     toast_reverse: 'Đến vị trí giới hạn, đảo chiều', toast_cant: 'Không lắp được với giá trị này, đã giữ giá trị cũ',
     toast_locked: 'Gối này đã khóa vị trí', toast_lockp: 'Đã khóa vị trí mọi gối', toast_lockd: 'Đã khóa chiều dài mọi khâu', toast_unlock: 'Đã mở khóa tất cả',
@@ -2256,13 +2258,13 @@ const I18N = {
     h_select: '<b>Select:</b> click items one after another to multi-select (click again to drop) · Space clears the selection · Shift+Space play/pause · drag a joint to edit · left-drag on empty space to box-select (left→right: fully inside, right→left: touching) · right/middle-drag to pan · Ctrl+C / Ctrl+V copy links and parts · drop it on a joint / slot / link to connect · hold right-drag on a closed profile to move it (Shift rotate, Ctrl scale) · right-click to edit',
     h_link1: '<b>Link:</b> click the start', h_link2: '<b>Link:</b> click the end', h_cyl1: '<b>Cylinder:</b> click the barrel end', h_cyl2: '<b>Cylinder:</b> click the rod end',
     h_plate: '<b>Plate:</b> click each joint · Enter, double-click or right-click to finish',
-    h_slot1: '<b>Slot:</b> click the slot start (click on a link to cut the slot into it) · click a sketch line, arc, circle or spline to make a slot along it', toast_pslot: 'Slot {s} created along {e} — drag a joint into it to attach', f_spath: 'Along', h_slot2: '<b>Slot:</b> click the slot end {h}',
+    h_slot1: '<b>Slot:</b> click the slot start (click on a link / MP to cut the slot into it; starting or ending on a pin / pivot puts that pin / pivot into the slot) · click a sketch line, arc, circle or spline to make a slot along it', toast_pslot: 'Slot {s} created along {e} — drag a joint into it to attach', f_spath: 'Along', h_slot2: '<b>Slot:</b> click the slot end {h}',
     h_line: '<b>Line:</b> click two points', h_rect: '<b>Rectangle:</b> click two opposite corners', h_circle1: '<b>Circle:</b> click the center', h_circle2: '<b>Circle:</b> click to set the radius',
     h_poly: '<b>Polygon:</b> click the vertices · Enter or double-click to close', h_sketch_tip: ' · start on a link to merge into it',
     h_mdist: '<b>Measure:</b> click points or edges · 2 points → distance · 1 edge then empty space → length · 2 parallel edges → distance · 2 non-parallel edges → angle', h_mdist_e: '<b>Measure:</b> click a second edge (parallel → distance, non-parallel → angle), a point (→ point–edge distance), or empty space / Enter for the edge length', h_mdist_p: '<b>Measure:</b> click a second point, or an edge (→ point–edge distance)',
     mk_dist: 'Distance', mk_ang: 'Angle', mk_elen: 'Edge length', mk_edist: 'Distance between edges', mk_pldist: 'Point–edge distance', mk_eang: 'Angle between edges',
     h_addpt: '<b>Tracer point:</b> click where the point sits on link {l}', h_esc: ' · Esc to cancel',
-    sn_joint: 'Joint {n}', sn_hole: 'Hole center', m_jsnap: 'Snap: join onto another pin…', m_jsnap_move: 'Snap: move onto center (no join)…', m_jsnap_drag: 'Snap while dragging pins', toast_jsnap_on: 'Snapping while dragging pins / pivots is on', toast_jsnap_off: 'Snapping while dragging pins / pivots is off (free drag)', h_jsnap: '<b>Snap {j}:</b> click another pin / pivot to move there and join, or a round hole center to move there', h_jsnap_move: '<b>Move {j}:</b> click a pin / pivot or a round hole center to move exactly onto it (no join)', toast_jsnap_pick: 'Click a pin / pivot or a round hole center', toast_jsnap_moved: '{j} moved onto the center', sn_slot: 'Into slot {n}', sn_link: 'Pin onto link {n}', sn_vertex: 'Vertex', sn_merge: 'Join to {n}', sn_center: 'Center',
+    sn_joint: 'Joint {n}', sn_hole: 'Hole center', m_slotpin: 'Put a pin / pivot into this slot…', sn_slotpin: 'Put {j} into {s}', sn_slotj: 'Put {j} into the slot', toast_slotpin_pick: 'Click a pin or pivot (not on the link that carries the slot)', h_slotpin: '<b>Slot {s}:</b> click a pin or fixed pivot to put it in the slot (a pivot stays put, the link / part moves so the slot passes through it)', m_jsnap: 'Snap: join onto another pin…', m_jsnap_move: 'Snap: move onto center (no join)…', m_jsnap_drag: 'Snap while dragging pins', toast_jsnap_on: 'Snapping while dragging pins / pivots is on', toast_jsnap_off: 'Snapping while dragging pins / pivots is off (free drag)', h_jsnap: '<b>Snap {j}:</b> click another pin / pivot to move there and join, or a round hole center to move there', h_jsnap_move: '<b>Move {j}:</b> click a pin / pivot or a round hole center to move exactly onto it (no join)', toast_jsnap_pick: 'Click a pin / pivot or a round hole center', toast_jsnap_moved: '{j} moved onto the center', sn_slot: 'Into slot {n}', sn_link: 'Pin onto link {n}', sn_vertex: 'Vertex', sn_merge: 'Join to {n}', sn_center: 'Center',
     toast_saved: 'Saved', toast_savefail: 'The file could not be saved', toast_declined: 'Save cancelled', toast_loaded: 'Project opened', toast_badfile: 'This file is not a project file',
     toast_reverse: 'Limit position reached, reversing', toast_cant: 'Cannot assemble with this value; kept the old one',
     toast_locked: 'This pivot position is locked', toast_lockp: 'All pivots locked', toast_lockd: 'All link lengths locked', toast_unlock: 'Everything unlocked',
@@ -2616,7 +2618,7 @@ function cleanup() {
   m.slots = m.slots.filter(s => s.ent ? m.sketch.ents.some(e => e.id === s.ent) : !s.link || getL(s.link));
   for (const s of m.slots) if (s.ent) { const e = m.sketch.ents.find(q => q.id === s.ent); s.link = e.owner && getL(e.owner) ? e.owner : null; } // rãnh theo nét: khâu chủ = khâu sở hữu nét
   for (const j of m.joints) {
-    if (j.slot && (!getSlot(j.slot) || j.fixed || (getSlot(j.slot).link && getL(getSlot(j.slot).link).joints.includes(j.id)))) j.slot = null;
+    if (j.slot && (!getSlot(j.slot) || (j.fixed && !getSlot(j.slot).link) || (getSlot(j.slot).link && getL(getSlot(j.slot).link).joints.includes(j.id)))) j.slot = null;
   }
   m.motors = m.motors.filter(mo => mo.lin ? linMotorValid(m, mo) : mo.mate ? (m.mates || []).some(q => q.id === mo.mate && (q.type === 'rev' || (q.type === 'sld' && q.drv))) : mo.cyl ? (getL(mo.cyl) && getL(mo.cyl).kind === 'cyl') : (getJ(mo.joint) && getL(mo.link) && getL(mo.link).joints.includes(mo.joint) && getJ(mo.joint).fixed && getL(mo.link).kind !== 'cyl'));
   pruneMeasures(); dropPartCrossCons(); cleanSplines();
@@ -2681,7 +2683,7 @@ function dragSolve(jid, target, start) {
 // ===== Thao tác chỉnh sửa =====
 function toggleFixed(jid) {
   commitPose(); const j = getJ(jid); j.fixed = !j.fixed;
-  if (j.fixed) { j.slider = null; j.slot = null; } else { S.model.motors = S.model.motors.filter(m => m.joint !== jid); delete lk(j).pos; }
+  if (j.fixed) { j.slider = null; if (!linkSlotOf(j)) j.slot = null; delete j.path; } else { S.model.motors = S.model.motors.filter(m => m.joint !== jid); delete lk(j).pos; }
   rebuild();
 }
 function setMotor(jid, lid) {
@@ -2689,7 +2691,7 @@ function setMotor(jid, lid) {
   const had = S.model.motors.find(m => m.joint === jid && m.link === lid);
   S.model.motors = S.model.motors.filter(m => m.joint !== jid);
   if (!had) {
-    j.fixed = true; j.slider = null; j.slot = null;
+    j.fixed = true; j.slider = null; if (!linkSlotOf(j)) j.slot = null; delete j.path;
     S.model.motors.push({ id: uid('M'), joint: jid, link: lid, ratio: 1, phase: 0 }); refreshMotorPhases();
     toast(T('toast_motor_set', { j: j.name, l: getL(lid).name }));
   }
@@ -2711,6 +2713,17 @@ function attachSlot(jid, sid, toastIt) {
   commitPose(); const j = getJ(jid);
   if (!sid) { j.slot = null; rebuild(); return; }
   const sl = getSlot(sid), old = { x: j.x, y: j.y };
+  if (j.fixed && sl.link) { // gối cố định vào rãnh của khâu / part: gối đứng yên, khâu (part) tự dời cho rãnh đi qua gối
+    if (getL(sl.link).joints.includes(jid)) { toast(T('toast_sameLink')); return; }
+    j.slot = sid; j.slider = null; delete j.path;
+    const bj = S.model.joints.map(q => ({ id: q.id, x: q.x, y: q.y }));
+    if (!reassemble(baseCons())) { // không dời được khâu (bị ghim) → đưa gối về đường tâm rãnh
+      bj.forEach(o => { const q = getJ(o.id); if (q) { q.x = o.x; q.y = o.y; } });
+      const f = slotFoot(sl, j, designMap(S.model)); if (f && !lk(j).pos) { j.x = f.x; j.y = f.y; reassemble(baseCons()); }
+    }
+    if (toastIt) toast(T('toast_slotted', { j: j.name, s: sl.name }));
+    refreshMotorPhases(); rebuild(); return;
+  }
   if (sl.ent) { // rãnh theo nét phác thảo: đặt khớp lên chân vuông góc của đường (lỗ chốt của part → dời cả part như chạy theo đường)
     const g = pathGeom(S.model, sl.ent); if (!g) return;
     const ev = pathEval(g, { x: j.x, y: j.y }, designMap(S.model)), body = S.model.links.find(L => L.kind === 'body' && L.joints.includes(jid));
@@ -2730,6 +2743,14 @@ function attachSlot(jid, sid, toastIt) {
   reassemble(cons);
   if (toastIt) toast(T('toast_slotted', { j: j.name, s: sl.name }));
   rebuild();
+}
+// rãnh trên khâu / part của khớp (gối cố định được phép nằm trong loại rãnh này)
+function linkSlotOf(j) { const sl = j && j.slot && getSlot(j.slot); return sl && sl.link ? sl : null; }
+// chân vuông góc của điểm j lên đường tâm rãnh (tư thế D)
+function slotFoot(sl, j, D) {
+  if (sl.ent) { const g = pathGeom(S.model, sl.ent); return g ? pathEval(g, { x: j.x, y: j.y }, D).foot : null; }
+  const w = slotWorld(sl, D), dx = w.b.x - w.a.x, dy = w.b.y - w.a.y, l2 = dx * dx + dy * dy || 1;
+  const t = Math.max(0, Math.min(1, ((j.x - w.a.x) * dx + (j.y - w.a.y) * dy) / l2)); return { x: w.a.x + t * dx, y: w.a.y + t * dy };
 }
 function toggleTrace(jid) { commitPose(); const j = getJ(jid); j.trace = !j.trace; rebuild(); }
 function toggleLockPos(jid) { const j = getJ(jid); if (lk(j).pos) delete j.lock.pos; else j.lock.pos = 1; changed(); }
@@ -2878,6 +2899,7 @@ const isHov = (k, id) => S.hover && S.hover.k === k && S.hover.id === id;
 const monoFont = () => getComputedStyle(document.documentElement).getPropertyValue('--f-mono');
 const bodyFont = () => getComputedStyle(document.body).fontFamily;
 const wpx = L => Math.max(5, (L.w || 6) * S.view.s);
+const slotPx = w => Math.max(6, Math.min(18, w * S.view.s)); // bề rộng vẽ rãnh nền (px), kẹp như cỡ chốt
 const slotPath = (c, pts) => pts.forEach((p, i) => { const q = w2s(p); i ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y); }); // đường tâm rãnh (thế giới → màn hình)
 
 // gốc tọa độ: mũi tên X (đỏ) / Y (xanh) tại gốc O(0, 0); gốc ra ngoài màn hình → biểu tượng hướng trục ở góc dưới trái
@@ -3063,7 +3085,7 @@ function draw() {
   const pos = S.pos;
   // rãnh trên nền
   for (const sl of S.model.slots) if (!sl.link) {
-    const w = Math.max(3, sl.w * S.view.s), hl = isSel('s', sl.id) || isHov('s', sl.id);
+    const w = slotPx(sl.w), hl = isSel('s', sl.id) || isHov('s', sl.id); // rãnh nền: bề rộng màn hình kẹp như chốt (không phình khi phóng to)
     ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = hl ? colors.accent : colors['ink-2']; ctx.lineWidth = w + 3; ctx.beginPath(); slotPath(ctx, slotPoly(sl).pts); ctx.stroke();
     ctx.strokeStyle = colors.sheet; ctx.lineWidth = w; ctx.stroke();
   }
@@ -3137,7 +3159,7 @@ function drawOverlay() {
     if (pts.length >= 2) {
       if (t === 'rect') { const a = w2s(pts[0]), b = w2s(pts[1]); ctx.strokeRect(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.abs(b.x - a.x), Math.abs(b.y - a.y)); }
       else if (t === 'circle') { const a = w2s(pts[0]); ctx.beginPath(); ctx.arc(a.x, a.y, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) * S.view.s, 0, TAU); ctx.stroke(); }
-      else if (t === 'slot') { const a = w2s(pts[0]), b = w2s(pts[1]); ctx.lineWidth = Math.max(3, 3 * S.view.s); ctx.globalAlpha = .35; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.globalAlpha = 1; }
+      else if (t === 'slot') { const a = w2s(pts[0]), b = w2s(pts[1]); ctx.lineWidth = slotPx(slotDefW(S.draft[0].host)); ctx.globalAlpha = .35; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.globalAlpha = 1; }
       else { ctx.beginPath(); pts.forEach((p, i) => { const q = w2s(p); i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); }); if (t === 'poly' && pts.length > 2) ctx.closePath(); ctx.stroke(); }
       if ((t === 'link' || t === 'cyl' || (t === 'mdist' && S.draft[0].t !== 'e') || t === 'line') && pts.length === 2) {
         const a = w2s(pts[0]), b = w2s(pts[1]); ctx.setLineDash([]); dimLabel(a, b, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y).toFixed(1), false, 6);
@@ -3192,7 +3214,7 @@ function hitSlot(x, y, excludeLinks) {
   let best = null, bd = Infinity;
   for (const sl of S.model.slots) {
     if (sl.link && excludeLinks && excludeLinks.has(sl.link)) continue;
-    const r = polyNear(x, y, slotPoly(sl).pts.map(w2s)), tol = Math.max(7, sl.w * S.view.s / 2 + 4);
+    const r = polyNear(x, y, slotPoly(sl).pts.map(w2s)), tol = Math.max(7, (sl.link ? sl.w * S.view.s : slotPx(sl.w)) / 2 + 4);
     if (r.d < tol && r.d < bd) { bd = r.d; best = { id: sl.id, p: s2w(r.p.x, r.p.y) }; }
   }
   return best;
@@ -7692,6 +7714,7 @@ function jointDragSnap(jid, x, y, w) {
   const same = new Set([jid]); linksOf(jid).forEach(L => L.joints.forEach(id => same.add(id)));
   const jh = hitJoint(x, y, same); if (jh) return { t: 'j', id: jh, p: { ...S.pos[jh] }, label: T('sn_merge', { n: jname(jh) }) };
   const c = holeCenterAt(x, y); if (c) { S.guides = []; return c; }
+  if (j.fixed && !j.slot) { const sh = hitSlot(x, y, own), sl = sh && getSlot(sh.id); if (sl && sl.link) return { t: 'slot', id: sl.id, p: sh.p, label: T('sn_slot', { n: sl.name }) }; } // gối cố định vào rãnh của khâu / part
   return snapAt(x, y, 'joint', { joints: same, links: own, merge: true, noSlot: j.fixed || !!j.slot, noLink: j.fixed || hole });
 }
 // thả khớp sau khi kéo / chọn đích snap: ghi tư thế, nối vào chốt đích nếu có (merge), rãnh, ghim lên khâu
@@ -7740,6 +7763,20 @@ function jsnapPick(x, y) {
   jointDropCommit(jid, sn, J.merge);
   if (S.sel && S.sel.k === 'j' && !getJ(S.sel.id)) S.sel = null;
   toolDone();
+}
+
+// ----- rãnh: gắn chốt / gối vào rãnh bằng cách bấm (menu chuột phải rãnh) -----
+function startSlotPin(sid) { if (S.playing) togglePlay(); S.slotPin = sid; setTool('slotpin'); S.sel = { k: 's', id: sid }; S.msel = []; renderList(); renderProps(); draw(); }
+function slotPinOk(sl, jid) { const j = getJ(jid); if (!j || j.hidden) return false; if (sl.link && getL(sl.link) && getL(sl.link).joints.includes(jid)) return false; return !(j.fixed && !sl.link); }
+function slotPinHover(x, y) {
+  const sl = getSlot(S.slotPin); if (!sl) { setTool('select'); return; }
+  const ex = new Set(S.model.joints.filter(j => !slotPinOk(sl, j.id)).map(j => j.id)), jh = hitJoint(x, y, ex);
+  S.snap = jh ? { t: 'j', id: jh, p: { ...S.pos[jh] }, label: T('sn_slotpin', { j: jname(jh), s: sl.name }) } : null;
+  cv.style.cursor = jh ? 'pointer' : 'crosshair'; draw();
+}
+function slotPinPick(x, y) {
+  slotPinHover(x, y); const sn = S.snap, sid = S.slotPin; if (!sn) { toast(T('toast_slotpin_pick')); return; }
+  S.snap = null; S.sel = { k: 'j', id: sn.id }; attachSlot(sn.id, sid, true); toolDone();
 }
 
 // ===== Quét chọn kiểu CAD + sao chép / dán khâu và part =====
@@ -8055,6 +8092,7 @@ cv.addEventListener('pointerdown', ev => {
   closeMenu(); hideSpeed();
   const [x, y] = evXY(ev); cv.setPointerCapture(ev.pointerId);
   if (ev.button === 1) { drag = { kind: 'pan', x, y, ox: S.view.ox, oy: S.view.oy, moved: true }; return; }
+  if (S.tool === 'slotpin') { slotPinPick(x, y); return; } // gắn chốt / gối vào rãnh
   if (S.tool === 'jsnap') { jsnapPick(x, y); return; } // snap chốt / gối vào chốt hoặc tâm lỗ khác (menu chuột phải)
   if (S.tool === 'pathpick') { pathPick(x, y); return; } // chọn nét làm đường dẫn cho khớp
   if (S.tool.startsWith('syn')) { drag = synDown(x, y); return; } // tổng hợp: đặt tư thế / gối mong muốn
@@ -8129,8 +8167,9 @@ cv.addEventListener('pointermove', ev => {
   if (isMPTool(t)) { mpHover(x, y); return; }
   if (t !== 'select') {
     if (t === 'jsnap') { jsnapHover(x, y); return; }
+    if (t === 'slotpin') { slotPinHover(x, y); return; }
     if (t === 'addhole' || t === 'addpt') { const j = hitJoint(x, y); S.snap = j ? { t: 'j', id: j, p: { ...S.pos[j] }, label: T('sn_joint', { n: jname(j) }) } : skSnap(x, y, { parts: true }); draw(); return; }
-    if (t === 'slot' && !S.draft.length) { S.snap = snapAt(x, y, 'pt'); const l = hitLink(x, y); const host = S.slotHost || l; if (host) S.snap.label = T('t_slot') + ' ' + T('sl_on', { l: getL(host).name }); }
+    if (t === 'slot') { S.snap = snapAt(x, y, 'pt'); const host = slotHostAt(x, y, S.snap); if (host || (S.snap.t === 'j' && S.draft.length)) S.snap.label = [S.snap.t === 'j' ? T('sn_slotj', { j: jname(S.snap.id) }) : '', host ? T('t_slot') + ' ' + T('sl_on', { l: getL(host).name }) : ''].filter(Boolean).join(' · '); }
     else S.snap = snapAt(x, y, snapModeFor(t), {});
     if (t === 'mdist') { const eh = S.snap.t === 'grid' ? hitSketch(x, y, 'e') : null, e = eh && SKM().ents.find(q => q.id === eh.id); S.hover = e && e.type === 'line' ? eh : null; if (S.hover) S.snap = null; cv.style.cursor = S.hover ? 'pointer' : 'crosshair'; }
     draw(); return;
@@ -8288,7 +8327,7 @@ function toolClick(x, y) {
     const h = hitSketch(x, y, 'e'), e = h && SKM().ents.find(q => q.id === h.id);
     if (e && PATH_TYPES.includes(e.type)) { addPathSlot(e.id); return; }
   }
-  if (S.draft.length === 0) item.host = t === 'slot' ? (S.slotHost || hitLink(x, y)) : null;
+  item.host = t === 'slot' ? slotHostAt(x, y, sn) : null;
   // điểm vẽ (addpt) / lỗ chốt (addhole): khớp gắn cứng vào khâu hoặc part S.addTo
   if (t === 'addhole' && !S.addTo) { const b = bodyAt(x, y); if (!b) { toast(T('h_addhole0')); return; } S.addTo = b; } // từ thanh công cụ: lỗ đặt lên part / khâu dưới con trỏ
   if (t === 'addpt' || t === 'addhole') { commitPose(); const L = getL(S.addTo); if (L) { const j = newJoint(item.p, t === 'addpt' ? { trace: true } : {}); L.joints.push(j.id); S.sel = { k: 'j', id: j.id }; if (t === 'addhole') toast(T('toast_hole', { j: j.name, l: L.name })); } setTool('select'); rebuild(); return; }
@@ -8318,14 +8357,23 @@ function finishDraft() {
     if (t === 'cyl') { const A = getJ(ids[0]), B = getJ(ids[1]), len = Math.hypot(B.x - A.x, B.y - A.y); L.kind = 'cyl'; L.cyl = { min: +(len * .7).toFixed(1), max: +(len * 1.3).toFixed(1) }; }
     S.model.links.push(L); S.sel = { k: 'l', id: L.id };
   } else if (t === 'slot') {
-    const host = D[0].host || null; const D0 = designMap(S.model);
+    const host = D[0].host || D[1].host || null; const D0 = designMap(S.model);
     const conv = p => host ? worldToLoc(host, p, D0) : { x: p.x, y: p.y };
-    const sl = { id: uid('s'), name: nextName(S.model.slots, 'R'), link: host, a: conv(D[0].p), b: conv(D[1].p), w: 3 };
+    const sl = { id: uid('s'), name: nextName(S.model.slots, 'R'), link: host, a: conv(D[0].p), b: conv(D[1].p), w: slotDefW(host) };
     S.model.slots.push(sl); S.sel = { k: 's', id: sl.id }; S.slotHost = null;
+    rebuild(); toolDone();
+    // đầu rãnh bắt vào chốt / gối (không thuộc khâu chứa rãnh) → gắn luôn chốt / gối đó vào rãnh
+    const pins = [...new Set(D.filter(d => d.t === 'j').map(d => d.id))].filter(id => slotPinOk(sl, id) && !getJ(id).slot && !getJ(id).slider && !getJ(id).path);
+    for (const id of pins) attachSlot(id, sl.id, true);
+    return;
   }
   rebuild(); toolDone();
 }
 // bề rộng khâu mới theo mức zoom lúc vẽ: giữ bề rộng px trên màn hình (36 px = 6 mm ở zoom mặc định 6 px/mm), làm tròn 0.5 mm
+// khâu chứa rãnh tại điểm bấm: khâu / part dưới con trỏ, bỏ khâu sở hữu chốt / gối vừa bắt (bắt vào gối của tay quay → rãnh không nằm trên tay quay)
+function slotHostAt(x, y, sn) { if (S.slotHost) return S.slotHost; const ex = sn && sn.t === 'j' ? new Set(linksOf(sn.id).map(L => L.id)) : null; const l = hitLink(x, y, ex); return l && getL(l).kind !== 'cyl' ? l : null; }
+// bề rộng rãnh mới thích nghi theo zoom như chốt: ≈ đường kính chốt vẽ trên màn hình (2r + 3 px) lúc tạo, làm tròn 0.5 mm; không quá 60% bề rộng thanh
+function slotDefW(host) { const L = host && getL(host), r = Math.max(3.5, Math.min(9, (L ? wpx(L) : 24) * .32)); let w = drawWidth(2 * r + 3); if (L && !L.kind && L.joints.length === 2) w = Math.min(w, Math.max(0.5, Math.floor(L.w * 1.2) / 2)); return w; }
 const drawWidth = px => Math.max(0.5, Math.round(px / S.view.s * 2) / 2);
 // rãnh theo nét phác thảo (đoạn thẳng / cung / tròn / spline): khớp trong rãnh chạy theo nét (ràng buộc 'pc'), rãnh khoét vào khâu sở hữu nét
 function addPathSlot(eid) {
@@ -8333,7 +8381,7 @@ function addPathSlot(eid) {
   if (S.playing) togglePlay(); commitPose();
   const host = e.owner && getL(e.owner) ? e.owner : null, D0 = designMap(S.model), pts = SK.sample(e, SK.ptMap(SKM())).pts;
   const conv = p => host ? worldToLoc(host, p, D0) : { x: p.x, y: p.y };
-  const sl = { id: uid('s'), name: nextName(S.model.slots, 'R'), link: host, ent: eid, a: conv(pts[0]), b: conv(pts[pts.length - 1]), w: 3 };
+  const sl = { id: uid('s'), name: nextName(S.model.slots, 'R'), link: host, ent: eid, a: conv(pts[0]), b: conv(pts[pts.length - 1]), w: slotDefW(host) };
   S.model.slots.push(sl); S.sel = { k: 's', id: sl.id }; S.slotHost = null;
   toast(T('toast_pslot', { s: sl.name, e: entLabel(e) })); rebuild(); toolDone(); return true;
 }
@@ -8350,7 +8398,7 @@ function setTool(t) {
 function updateHint() {
   const t = S.tool, n = S.draft.length; let h;
   const map = {
-    select: T('h_select'), mk_part: T('h_mkpart'), pathpick: T('h_pathpick', { j: esc((getJ(S.pathJoint) || {}).name || '') }), jsnap: T(S.jsnap && S.jsnap.merge ? 'h_jsnap' : 'h_jsnap_move', { j: esc((getJ(S.jsnap && S.jsnap.id) || {}).name || '') }), synpose: T('h_synpose'), synpivot: T('h_synpivot'), ph_grav: T('h_phys', { t: T('f_grav') }), ph_spr: T('h_phys', { t: T('f_spr') }), link: T(n ? 'h_link2' : 'h_link1'), cyl: T(n ? 'h_cyl2' : 'h_cyl1'), plate: T('h_plate'),
+    select: T('h_select'), mk_part: T('h_mkpart'), pathpick: T('h_pathpick', { j: esc((getJ(S.pathJoint) || {}).name || '') }), slotpin: T('h_slotpin', { s: esc((getSlot(S.slotPin) || {}).name || '') }), jsnap: T(S.jsnap && S.jsnap.merge ? 'h_jsnap' : 'h_jsnap_move', { j: esc((getJ(S.jsnap && S.jsnap.id) || {}).name || '') }), synpose: T('h_synpose'), synpivot: T('h_synpivot'), ph_grav: T('h_phys', { t: T('f_grav') }), ph_spr: T('h_phys', { t: T('f_spr') }), link: T(n ? 'h_link2' : 'h_link1'), cyl: T(n ? 'h_cyl2' : 'h_cyl1'), plate: T('h_plate'),
     slot: n ? T('h_slot2', { h: S.draft[0].host ? '(' + T('sl_on', { l: getL(S.draft[0].host).name }) + ')' : '' }) : T('h_slot1'),
     mdist: S.draft.length ? T(S.draft[0].t === 'e' ? 'h_mdist_e' : 'h_mdist_p') : T('h_mdist'), addpt: T('h_addpt', { l: esc((getL(S.addTo) || {}).name || '') }), addhole: S.addTo ? T('h_addhole', { l: esc((getL(S.addTo) || {}).name || '') }) : T('h_addhole0'),
     sk_line: T(S.skd.tarc ? 'h_sline_tarc' : 'h_sline'), sk_tarc: T('h_starc'), sk_carc: T('h_scarc'), sk_arc: T('h_sarc'), sk_circle: T('h_scircle'), sk_circle3: T('h_scircle3'), sk_rect: T('h_srect'), sk_crect: T('h_screct'), sk_spline: T('h_sspline'), sk_point: T('h_spoint'),
@@ -8425,7 +8473,7 @@ function menuItems(h) {
     if (rot.length) for (const L of rot) it.push({ label: T('m_motor', { l: esc(L.name) }), check: mo && mo.link === L.id, act: () => setMotor(j.id, L.id) });
     else it.push({ label: T('m_nomotor'), disabled: true });
     it.push({ sep: 1 });
-    const slots = S.model.slots.filter(s => !s.link || !own.has(s.link));
+    const slots = S.model.slots.filter(s => s.link ? !own.has(s.link) : !j.fixed); // gối cố định: chỉ rãnh trên khâu / part
     for (const s of slots) it.push({ label: T('m_slot', { s: esc(s.name), h: s.link ? T('sl_on', { l: esc(getL(s.link).name) }) : T('sl_ground') }), check: j.slot === s.id, act: () => attachSlot(j.id, j.slot === s.id ? null : s.id, true) });
     if (j.slot) it.push({ label: T('m_unslot'), act: () => attachSlot(j.id, null) });
     it.push({ label: T('m_slh'), check: j.slider && Math.abs(j.slider.ang) < 1e-6, act: () => setSlider(j.id, 0) });
@@ -8451,7 +8499,7 @@ function menuItems(h) {
     it.push({ sep: 1 }, { label: T('m_dellink'), danger: 1, act: () => deleteLink(L.id) });
   } else if (h.k === 's') {
     const sl = getSlot(h.id);
-    it.push({ head: T('k_slot', { n: esc(sl.name) }) }, { label: T('m_edit'), act: () => openPopover(h) }, { sep: 1 }, { label: T('m_delslot'), danger: 1, act: () => deleteSlot(sl.id) });
+    it.push({ head: T('k_slot', { n: esc(sl.name) }) }, { label: T('m_edit'), act: () => openPopover(h) }, { sep: 1 }, { label: T('m_slotpin'), act: () => startSlotPin(sl.id) }, { sep: 1 }, { label: T('m_delslot'), danger: 1, act: () => deleteSlot(sl.id) });
   } else if (h.k === 'q') {
     return mateMenuItems(h);
   } else if ('pekdr'.includes(h.k)) {
@@ -8523,7 +8571,7 @@ function formHTML(sel) {
     if (mo) { num(T('f_ratio'), mo.ratio ?? 1, '×', v => setRatio(mo.id, v), { step: 0.5 }); select(T('f_drive'), linksOf(j.id).filter(L => L.kind !== 'cyl').map(L => [L.id, L.name]), mo.link, v => setDriveLink(j.id, v)); }
     if (j.slider) num(T('f_slang'), j.slider.ang * R2D, '°', v => setSlotAngle(j.id, v), { step: 1, dec: 1 });
     extra += linMotorFormRows(j, num, select, info);
-    if (!j.fixed) { const own = new Set(linksOf(j.id).map(L => L.id)); select(T('f_slot'), [['', T('f_none')], ...S.model.slots.filter(s => !s.link || !own.has(s.link)).map(s => [s.id, s.name])], j.slot || '', v => attachSlot(j.id, v || null, !!v)); }
+    { const own = new Set(linksOf(j.id).map(L => L.id)); select(T('f_slot'), [['', T('f_none')], ...S.model.slots.filter(s => s.link ? !own.has(s.link) : !j.fixed).map(s => [s.id, s.name])], j.slot || '', v => attachSlot(j.id, v || null, !!v)); }
     extra += `<label class="toggle"><input type="checkbox" class="ftrace" ${j.trace ? 'checked' : ''}><span>${T('f_trace')}</span></label><p class="muted">${T('f_pose_note')}${mo ? ' ' + T('f_ratio_note') : ''}</p>`;
   } else if (sel.k === 'l') {
     const L = o, D = designMap(S.model);

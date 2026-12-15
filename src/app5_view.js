@@ -32,6 +32,7 @@ const isHov = (k, id) => S.hover && S.hover.k === k && S.hover.id === id;
 const monoFont = () => getComputedStyle(document.documentElement).getPropertyValue('--f-mono');
 const bodyFont = () => getComputedStyle(document.body).fontFamily;
 const wpx = L => Math.max(5, (L.w || 6) * S.view.s);
+const slotPx = w => Math.max(6, Math.min(18, w * S.view.s)); // bề rộng vẽ rãnh nền (px), kẹp như cỡ chốt
 const slotPath = (c, pts) => pts.forEach((p, i) => { const q = w2s(p); i ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y); }); // đường tâm rãnh (thế giới → màn hình)
 
 // gốc tọa độ: mũi tên X (đỏ) / Y (xanh) tại gốc O(0, 0); gốc ra ngoài màn hình → biểu tượng hướng trục ở góc dưới trái
@@ -217,7 +218,7 @@ function draw() {
   const pos = S.pos;
   // rãnh trên nền
   for (const sl of S.model.slots) if (!sl.link) {
-    const w = Math.max(3, sl.w * S.view.s), hl = isSel('s', sl.id) || isHov('s', sl.id);
+    const w = slotPx(sl.w), hl = isSel('s', sl.id) || isHov('s', sl.id); // rãnh nền: bề rộng màn hình kẹp như chốt (không phình khi phóng to)
     ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = hl ? colors.accent : colors['ink-2']; ctx.lineWidth = w + 3; ctx.beginPath(); slotPath(ctx, slotPoly(sl).pts); ctx.stroke();
     ctx.strokeStyle = colors.sheet; ctx.lineWidth = w; ctx.stroke();
   }
@@ -291,7 +292,7 @@ function drawOverlay() {
     if (pts.length >= 2) {
       if (t === 'rect') { const a = w2s(pts[0]), b = w2s(pts[1]); ctx.strokeRect(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.abs(b.x - a.x), Math.abs(b.y - a.y)); }
       else if (t === 'circle') { const a = w2s(pts[0]); ctx.beginPath(); ctx.arc(a.x, a.y, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) * S.view.s, 0, TAU); ctx.stroke(); }
-      else if (t === 'slot') { const a = w2s(pts[0]), b = w2s(pts[1]); ctx.lineWidth = Math.max(3, 3 * S.view.s); ctx.globalAlpha = .35; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.globalAlpha = 1; }
+      else if (t === 'slot') { const a = w2s(pts[0]), b = w2s(pts[1]); ctx.lineWidth = slotPx(slotDefW(S.draft[0].host)); ctx.globalAlpha = .35; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.globalAlpha = 1; }
       else { ctx.beginPath(); pts.forEach((p, i) => { const q = w2s(p); i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); }); if (t === 'poly' && pts.length > 2) ctx.closePath(); ctx.stroke(); }
       if ((t === 'link' || t === 'cyl' || (t === 'mdist' && S.draft[0].t !== 'e') || t === 'line') && pts.length === 2) {
         const a = w2s(pts[0]), b = w2s(pts[1]); ctx.setLineDash([]); dimLabel(a, b, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y).toFixed(1), false, 6);
@@ -346,7 +347,7 @@ function hitSlot(x, y, excludeLinks) {
   let best = null, bd = Infinity;
   for (const sl of S.model.slots) {
     if (sl.link && excludeLinks && excludeLinks.has(sl.link)) continue;
-    const r = polyNear(x, y, slotPoly(sl).pts.map(w2s)), tol = Math.max(7, sl.w * S.view.s / 2 + 4);
+    const r = polyNear(x, y, slotPoly(sl).pts.map(w2s)), tol = Math.max(7, (sl.link ? sl.w * S.view.s : slotPx(sl.w)) / 2 + 4);
     if (r.d < tol && r.d < bd) { bd = r.d; best = { id: sl.id, p: s2w(r.p.x, r.p.y) }; }
   }
   return best;

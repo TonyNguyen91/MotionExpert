@@ -37,6 +37,7 @@ function jointDragSnap(jid, x, y, w) {
   const same = new Set([jid]); linksOf(jid).forEach(L => L.joints.forEach(id => same.add(id)));
   const jh = hitJoint(x, y, same); if (jh) return { t: 'j', id: jh, p: { ...S.pos[jh] }, label: T('sn_merge', { n: jname(jh) }) };
   const c = holeCenterAt(x, y); if (c) { S.guides = []; return c; }
+  if (j.fixed && !j.slot) { const sh = hitSlot(x, y, own), sl = sh && getSlot(sh.id); if (sl && sl.link) return { t: 'slot', id: sl.id, p: sh.p, label: T('sn_slot', { n: sl.name }) }; } // gối cố định vào rãnh của khâu / part
   return snapAt(x, y, 'joint', { joints: same, links: own, merge: true, noSlot: j.fixed || !!j.slot, noLink: j.fixed || hole });
 }
 // thả khớp sau khi kéo / chọn đích snap: ghi tư thế, nối vào chốt đích nếu có (merge), rãnh, ghim lên khâu
@@ -85,4 +86,18 @@ function jsnapPick(x, y) {
   jointDropCommit(jid, sn, J.merge);
   if (S.sel && S.sel.k === 'j' && !getJ(S.sel.id)) S.sel = null;
   toolDone();
+}
+
+// ----- rãnh: gắn chốt / gối vào rãnh bằng cách bấm (menu chuột phải rãnh) -----
+function startSlotPin(sid) { if (S.playing) togglePlay(); S.slotPin = sid; setTool('slotpin'); S.sel = { k: 's', id: sid }; S.msel = []; renderList(); renderProps(); draw(); }
+function slotPinOk(sl, jid) { const j = getJ(jid); if (!j || j.hidden) return false; if (sl.link && getL(sl.link) && getL(sl.link).joints.includes(jid)) return false; return !(j.fixed && !sl.link); }
+function slotPinHover(x, y) {
+  const sl = getSlot(S.slotPin); if (!sl) { setTool('select'); return; }
+  const ex = new Set(S.model.joints.filter(j => !slotPinOk(sl, j.id)).map(j => j.id)), jh = hitJoint(x, y, ex);
+  S.snap = jh ? { t: 'j', id: jh, p: { ...S.pos[jh] }, label: T('sn_slotpin', { j: jname(jh), s: sl.name }) } : null;
+  cv.style.cursor = jh ? 'pointer' : 'crosshair'; draw();
+}
+function slotPinPick(x, y) {
+  slotPinHover(x, y); const sn = S.snap, sid = S.slotPin; if (!sn) { toast(T('toast_slotpin_pick')); return; }
+  S.snap = null; S.sel = { k: 'j', id: sn.id }; attachSlot(sn.id, sid, true); toolDone();
 }

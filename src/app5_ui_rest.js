@@ -10,7 +10,7 @@ function menuItems(h) {
     if (rot.length) for (const L of rot) it.push({ label: T('m_motor', { l: esc(L.name) }), check: mo && mo.link === L.id, act: () => setMotor(j.id, L.id) });
     else it.push({ label: T('m_nomotor'), disabled: true });
     it.push({ sep: 1 });
-    const slots = S.model.slots.filter(s => !s.link || !own.has(s.link));
+    const slots = S.model.slots.filter(s => s.link ? !own.has(s.link) : !j.fixed); // gối cố định: chỉ rãnh trên khâu / part
     for (const s of slots) it.push({ label: T('m_slot', { s: esc(s.name), h: s.link ? T('sl_on', { l: esc(getL(s.link).name) }) : T('sl_ground') }), check: j.slot === s.id, act: () => attachSlot(j.id, j.slot === s.id ? null : s.id, true) });
     if (j.slot) it.push({ label: T('m_unslot'), act: () => attachSlot(j.id, null) });
     it.push({ label: T('m_slh'), check: j.slider && Math.abs(j.slider.ang) < 1e-6, act: () => setSlider(j.id, 0) });
@@ -36,7 +36,7 @@ function menuItems(h) {
     it.push({ sep: 1 }, { label: T('m_dellink'), danger: 1, act: () => deleteLink(L.id) });
   } else if (h.k === 's') {
     const sl = getSlot(h.id);
-    it.push({ head: T('k_slot', { n: esc(sl.name) }) }, { label: T('m_edit'), act: () => openPopover(h) }, { sep: 1 }, { label: T('m_delslot'), danger: 1, act: () => deleteSlot(sl.id) });
+    it.push({ head: T('k_slot', { n: esc(sl.name) }) }, { label: T('m_edit'), act: () => openPopover(h) }, { sep: 1 }, { label: T('m_slotpin'), act: () => startSlotPin(sl.id) }, { sep: 1 }, { label: T('m_delslot'), danger: 1, act: () => deleteSlot(sl.id) });
   } else if (h.k === 'q') {
     return mateMenuItems(h);
   } else if ('pekdr'.includes(h.k)) {
@@ -108,7 +108,7 @@ function formHTML(sel) {
     if (mo) { num(T('f_ratio'), mo.ratio ?? 1, '×', v => setRatio(mo.id, v), { step: 0.5 }); select(T('f_drive'), linksOf(j.id).filter(L => L.kind !== 'cyl').map(L => [L.id, L.name]), mo.link, v => setDriveLink(j.id, v)); }
     if (j.slider) num(T('f_slang'), j.slider.ang * R2D, '°', v => setSlotAngle(j.id, v), { step: 1, dec: 1 });
     extra += linMotorFormRows(j, num, select, info);
-    if (!j.fixed) { const own = new Set(linksOf(j.id).map(L => L.id)); select(T('f_slot'), [['', T('f_none')], ...S.model.slots.filter(s => !s.link || !own.has(s.link)).map(s => [s.id, s.name])], j.slot || '', v => attachSlot(j.id, v || null, !!v)); }
+    { const own = new Set(linksOf(j.id).map(L => L.id)); select(T('f_slot'), [['', T('f_none')], ...S.model.slots.filter(s => s.link ? !own.has(s.link) : !j.fixed).map(s => [s.id, s.name])], j.slot || '', v => attachSlot(j.id, v || null, !!v)); }
     extra += `<label class="toggle"><input type="checkbox" class="ftrace" ${j.trace ? 'checked' : ''}><span>${T('f_trace')}</span></label><p class="muted">${T('f_pose_note')}${mo ? ' ' + T('f_ratio_note') : ''}</p>`;
   } else if (sel.k === 'l') {
     const L = o, D = designMap(S.model);
