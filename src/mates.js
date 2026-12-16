@@ -317,7 +317,7 @@ function mateFormRows(sel, num, select, info) {
   }
   if (mo) ex += `<label class="toggle"><input type="checkbox" class="fmmrev" ${mo.rev ? 'checked' : ''}><span>${T('f_mm_rev')}</span></label>`;
   setTimeout(() => { document.querySelectorAll('.fmmotor').forEach(cb => cb.onchange = () => toggleMateMotor(m.id)); document.querySelectorAll('.fmmrev').forEach(cb => cb.onchange = () => setMotorOpt(mo.id, 'rev', cb.checked)); });
-  return `${ex}<p class="muted">${T('mt_note_' + m.type)}${mo ? ' ' + T(m.type === 'sld' ? 'mt_note_mlin' : 'mt_note_mrot') : ''}</p>`;
+  return `${ex}<p class="muted note">${T('mt_note_' + m.type)}${mo ? ' ' + T(m.type === 'sld' ? 'mt_note_mlin' : 'mt_note_mrot') : ''}</p>`;
 }
 function mateListGroup(group) {
   group('mates', T('grp_mates'), (S.model.mates || []).map(m => rowHTML('q', m.id, `<span class="sw" style="background:var(--accent);border-radius:50%;width:10px;height:10px"></span>`, esc(m.name) + ' · ' + mateLabel(m), mateBodies(m), '')), T('e_mates'));

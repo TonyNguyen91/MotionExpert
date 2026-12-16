@@ -780,7 +780,7 @@ function skFormRows(sel, num, select, info, chk) {
   if (sel.k === 'e') {
     const e = sk.ents.find(x => x.id === sel.id), pm = SK.ptMap(sk);
     info(T('f_type'), esc(entLabel(e)));
-    if (e.type === 'line') { const a = pm.get(e.a), b = pm.get(e.b); num(T('f_len2'), Math.hypot(b.x - a.x, b.y - a.y), 'mm', v => setEntSize(e.id, v)); extra += `<p class="muted">${T('f_lennote')}</p>`; }
+    if (e.type === 'line') { const a = pm.get(e.a), b = pm.get(e.b); num(T('f_len2'), Math.hypot(b.x - a.x, b.y - a.y), 'mm', v => setEntSize(e.id, v)); extra += `<p class="muted note">${T('f_lennote')}</p>`; }
     if (e.type === 'circle' || e.type === 'arc') { const r = e.type === 'circle' ? e.r : Math.hypot(pm.get(e.a).x - pm.get(e.c).x, pm.get(e.a).y - pm.get(e.c).y); num(T('f_rad'), r, 'mm', v => setEntSize(e.id, v)); }
     if (e.type === 'spline') info(T('f_nv'), T('et_pts', { n: e.pts.length }));
     info(T('f_owner'), e.owner ? esc(nameOf('l', e.owner)) : T('f_ground'));
@@ -793,10 +793,10 @@ function skFormRows(sel, num, select, info, chk) {
     const c = sk.cons.find(x => x.id === sel.id); info(T('f_type'), esc(consLabel(c))); const ref = consRefText(c); if (ref) info(T('c_links') || '', esc(ref));
   } else if (sel.k === 'd') {
     const d = sk.dims.find(x => x.id === sel.id); info(T('f_type'), T('dt_' + d.type));
-    num(T('f_val2'), d.v, d.type === 'ang' ? '°' : 'mm', v => setDimVal(d.id, v), { step: d.type === 'ang' ? 1 : 0.1, ro: !!d.driven || lockedItem(sel) }); extra += `<label class="toggle"><input type="checkbox" class="fdriven" ${d.driven ? 'checked' : ''}><span>${T('f_driven')}</span></label><p class="muted">${T('f_dimnote')}</p>`;
+    num(T('f_val2'), d.v, d.type === 'ang' ? '°' : 'mm', v => setDimVal(d.id, v), { step: d.type === 'ang' ? 1 : 0.1, ro: !!d.driven || lockedItem(sel) }); extra += `<label class="toggle"><input type="checkbox" class="fdriven" ${d.driven ? 'checked' : ''}><span>${T('f_driven')}</span></label><p class="muted note">${T('f_dimnote')}</p>`;
   } else if (sel.k === 'r') {
     const r = S.regions.find(x => x.key === sel.id); info(T('f_type'), T('k_reg', { n: r.name })); info(T('f_area'), r.area.toFixed(1) + ' mm²');
-    if (lockedItem(sel)) extra += `<p class="muted">${T('body_locked')}</p><div class="btnrow"><button class="btn danger fdelpart" data-part="${r.feature.link}">${T('m_delpart')}</button></div>`; // CP của part: khóa
+    if (lockedItem(sel)) extra += `<p class="muted note">${T('body_locked')}</p><div class="btnrow"><button class="btn danger fdelpart" data-part="${r.feature.link}">${T('m_delpart')}</button></div>`; // CP của part: khóa
     else {
     const f = r.feature, opts = [['', T('f_none2')]]; for (const L of S.model.links.filter(L => L.kind !== 'cyl')) for (const op of ['union', 'subtract', 'intersect']) opts.push([op + ':' + L.id, L.name + ' · ' + T('op_' + op)]);
     select(T('f_bool'), opts, f ? f.op + ':' + f.link : '', v => { if (!v) setFeature(r.key, null); else { const [op, lid] = v.split(':'); setFeature(r.key, lid, op); } });
@@ -804,7 +804,7 @@ function skFormRows(sel, num, select, info, chk) {
     num(T('f_dy'), 0, 'mm', v => v && xfCommit(r.key, { type: 'move', dx: 0, dy: v }), { step: 1 });
     num(T('f_rot'), 0, '°', v => v && xfCommit(r.key, { type: 'rot', a: v * D2R }), { step: 5, dec: 1 });
     num(T('f_scale'), 1, '×', v => v > 0 && v !== 1 && xfCommit(r.key, { type: 'scale', k: v }), { step: 0.1 });
-    extra += `<div class="btnrow"><button class="btn" data-xf="v">${T('m_flipx')}</button><button class="btn" data-xf="h">${T('m_flipy')}</button></div><p class="muted">${T('f_xf_note')}</p>`;
+    extra += `<div class="btnrow"><button class="btn" data-xf="v">${T('m_flipx')}</button><button class="btn" data-xf="h">${T('m_flipy')}</button></div><p class="muted note">${T('f_xf_note')}</p>`;
     }
   }
   return extra;

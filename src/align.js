@@ -25,7 +25,7 @@ function alignPanelHTML() {
       <div class="alrow"><label>${T('al_scale')}</label><div class="alin">${num('k', '×', 0.1)}</div><button class="btn" data-al="scale">${T('al_go')}</button></div>
       <div class="alrow"><label>${T('al_copy')} <span class="muted">(ΔX, ΔY)</span></label><div class="alin"></div><button class="btn" data-al="copy" ${nl ? '' : 'disabled'}>${T('al_go')}</button></div>
     </div>
-    <p class="muted">${T('al_note')}</p>`;
+    <p class="muted note">${T('al_note')}</p>`;
 }
 function mountAlignPanel(box) {
   box.innerHTML = alignPanelHTML();

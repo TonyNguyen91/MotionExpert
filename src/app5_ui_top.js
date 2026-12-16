@@ -255,7 +255,11 @@ function dragMove(x, y, w) {
   if (drag.kind === 'syn') { synMove(drag, x, y, lastEv); return; }
   if (drag.kind === 'none') return;
   if (drag.kind === 'bgxf') { bgXfMove(drag, x, y, lastEv); syncBgPanel(); draw(); return; }
-  if (drag.kind === 'bg') { const bg = S.model.bg; bg.x += w.x - drag.last.x; bg.y += w.y - drag.last.y; drag.last = w; drag.moved = true; draw(); return; }
+  if (drag.kind === 'bg') { // dời ảnh nền: bắt góc / tâm ảnh vào gốc, khớp, gối, lỗ chốt (Shift: tự do)
+    const bg = S.model.bg; if (!drag.raw) drag.raw = { x: bg.x, y: bg.y };
+    drag.raw.x += w.x - drag.last.x; drag.raw.y += w.y - drag.last.y; drag.last = w; drag.moved = true;
+    bgMoveSnap(bg, drag.raw, lastEv && lastEv.shiftKey); syncBgPanel(); draw(); return;
+  }
   if (drag.kind === 'meas') {
     const m = getMeas(drag.id); if (m.kind !== 'dist') return; const P = m.p.map(r => refWorld(r)); const dx = P[1].x - P[0].x, dy = P[1].y - P[0].y, d = Math.hypot(dx, dy) || 1;
     m.off = ((w.x - P[0].x) * -dy + (w.y - P[0].y) * dx) / d; drag.moved = true; draw();
@@ -285,7 +289,7 @@ function endDrag() {
   if (d.kind === 'skxf') { xfDragEnd(d); return; }
   if (d.kind === 'body') { if (!d.moved) return; for (const id in S.pos) { const j = getJ(id); if (j) { j.x = S.pos[id].x; j.y = S.pos[id].y; } } refreshMotorPhases(); rebuild(); return; }
   if (d.kind && d.kind.startsWith('sk')) { skDragEnd(d); return; }
-  if ((d.kind === 'bg' || d.kind === 'bgxf') && d.moved) { syncBgPanel(); changed(); return; }
+  if (d.kind === 'bg' || d.kind === 'bgxf') { S.snap = null; if (d.moved) { syncBgPanel(); changed(); } else draw(); return; }
   if (d.kind === 'meas' && d.moved) changed();
 }
 cv.addEventListener('pointerup', ev => {
@@ -469,8 +473,15 @@ function updateHint() {
   if (t.startsWith('mt_')) { const ty = t.slice(3); h = T('h_mate', { t: T('mt_' + ty), n: mateNeed(ty, S.mpick.length) }); }
   else if (t.startsWith('cn_')) { const ty = t.slice(3); h = ty === 'dim' ? T(S.cpick.length ? 'h_dim2' : 'h_dim0') : T('h_cons_more', { t: T('t_c_' + ty), n: T('need_' + ty) }); }
   else h = map[t] + (t !== 'select' && !t.startsWith('sk_') ? T('h_esc') : '');
-  document.getElementById('hint').innerHTML = h;
+  const he = document.getElementById('hint'), help = document.body.classList.contains('help');
+  // chế độ gọn (mặc định): công cụ Chọn không hiện hướng dẫn; công cụ khác hiện một dòng ngắn
+  he.innerHTML = h; he.hidden = !h || (!help && t === 'select'); he.classList.toggle('full', help); he.title = help ? '' : he.textContent;
 }
+// nút ? (góc phải trên): bật/tắt hướng dẫn, chú thích trong bảng và ô (?) — chỉ nhớ trong phiên
+document.getElementById('helpBtn').onclick = () => {
+  const on = document.body.classList.toggle('help');
+  document.getElementById('helpBtn').setAttribute('aria-pressed', on); updateHint();
+};
 // phím tắt lấy từ trường k của TOOLBAR (một nguồn duy nhất cho tooltip và bàn phím): 'L' → 'l', 'Shift+O' → 'S-o'
 const TOOL_KEYS = Object.fromEntries(TOOLBAR.flatMap(g => g.tools).filter(t => t.id && t.k).map(t => [t.k.replace(/^Shift\+/, 'S-').toLowerCase().replace(/^s-/, 'S-'), t.id]));
 window.addEventListener('keydown', ev => {

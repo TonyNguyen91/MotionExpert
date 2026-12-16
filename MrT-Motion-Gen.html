@@ -247,8 +247,15 @@ header .spacer { flex: 1; }
 /* vùng vẽ */
 .stage { grid-area: stage; position: relative; min-width: 0; min-height: 0; background: var(--sheet); overflow: hidden; }
 canvas#cv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
-.hint { position: absolute; left: 12px; top: 12px; max-width: calc(100% - 150px); background: var(--panel); border: 1px solid var(--line);
-  border-radius: 6px; padding: 6px 10px; font-size: 12.5px; color: var(--ink-2); pointer-events: none; }
+.hint { position: absolute; left: 12px; top: 12px; max-width: min(560px, calc(100% - 200px)); background: color-mix(in srgb, var(--panel) 88%, transparent);
+  border: 1px solid var(--line); border-radius: 5px; padding: 3px 9px; font-size: 11.5px; line-height: 1.5; color: var(--ink-2); pointer-events: none;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+.hint[hidden] { display: none; }
+.hint.full { white-space: normal; max-width: calc(100% - 200px); font-size: 12.5px; padding: 6px 10px; }
+/* chú thích giải thích: ẩn mặc định, bật bằng nút ? */
+body:not(.help) .note, body:not(.help) .dtip, body:not(.help) .emptyrow { display: none !important; }
+.viewbtns .helpbtn { font-weight: 700; color: var(--ink-2); margin-right: 6px; }
+.viewbtns .helpbtn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .hint b { color: var(--ink); font-weight: 600; }
 .viewbtns { position: absolute; right: 12px; top: 12px; display: flex; gap: 4px; }
 .viewbtns button { width: 32px; height: 32px; border: 1px solid var(--line); background: var(--panel); border-radius: 6px; font-weight: 600; display: grid; place-items: center; }
@@ -373,7 +380,7 @@ input[readonly] { color: var(--ink-2); background: var(--hover); cursor: not-all
 .btn:hover { background: var(--hover); }
 .btn.danger { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 40%, var(--line)); }
 .muted { color: var(--ink-2); font-size: 12.5px; line-height: 1.5; margin: 0; }
-.kv { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; font-size: 12.5px; margin: 0; }
+.kv { display: grid; grid-template-columns: minmax(0, 52%) minmax(0, 1fr); gap: 4px 10px; font-size: 12.5px; margin: 0; }
 .kv dt { color: var(--ink-2); } .kv dd { margin: 0; font-family: var(--f-mono); font-variant-numeric: tabular-nums; text-align: right; }
 .kv dd.warn { color: var(--warn); } .kv dd.ok { color: var(--ok); } .kv dd.bad { color: var(--bad); } .kv dd.bad a { color: inherit; }
 .toggle { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
@@ -679,12 +686,12 @@ header { flex-wrap: wrap; row-gap: 6px; }
       <div class="bgbtns"><button class="btn" id="bgRm" data-i="bg_rm" title="−90°">⟳ −90°</button><button class="btn" id="bgRp" data-i="bg_rp" title="+90°">⟲ +90°</button><button class="btn" id="bgFx" data-i="bg_fx">⇋ Lật ngang</button><button class="btn" id="bgFy" data-i="bg_fy">⇵ Lật dọc</button><button class="btn" id="bgReset" data-i="bg_reset">Đặt lại</button></div>
       <label class="toggle"><input type="checkbox" id="bgLock"><span data-i="bg_lock">Khóa ảnh (không kéo được)</span></label>
       <label class="toggle"><input type="checkbox" id="bgShow" checked><span data-i="bg_show">Hiện ảnh</span></label>
-      <p class="muted" data-i="bg_note">Kéo ảnh để dời. Kéo ô vuông ở góc để đổi kích thước (Shift: giữ tâm), kéo nút tròn phía trên để xoay (Shift: bước 15°). Alt + lăn: tỉ lệ, Alt + Shift + lăn: xoay 5°. Khóa ảnh khi đã căn xong.</p>
+      <p class="muted note" data-i="bg_note">Kéo ảnh để dời. Kéo ô vuông ở góc để đổi kích thước (Shift: giữ tâm), kéo nút tròn phía trên để xoay (Shift: bước 15°). Alt + lăn: tỉ lệ, Alt + Shift + lăn: xoay 5°. Khóa ảnh khi đã căn xong.</p>
       <div class="btnrow"><button class="btn" id="bgReplace" data-i="bg_replace">Đổi ảnh</button><button class="btn danger" id="bgRemove" data-i="bg_remove">Bỏ ảnh</button></div>
     </section>
     <section class="sec">
       <h2 data-i="constraints">Ràng buộc</h2>
-      <p class="muted" data-i="constraints_note">Khóa giữ nguyên chiều dài khâu hoặc vị trí gối khi kéo thả và chỉnh sửa.</p>
+      <p class="muted note" data-i="constraints_note">Khóa giữ nguyên chiều dài khâu hoặc vị trí gối khi kéo thả và chỉnh sửa.</p>
       <div class="btnrow"><button class="btn" id="lockPivots" data-i="lock_pivots">Khóa mọi gối</button><button class="btn" id="lockDims" data-i="lock_dims">Khóa mọi khâu</button><button class="btn" id="unlockAll" data-i="unlock_all">Mở khóa tất cả</button></div>
     </section>
   </div>
@@ -694,6 +701,7 @@ header { flex-wrap: wrap; row-gap: 6px; }
     <div class="hint" id="hint"></div>
     <div class="topts" id="topts" hidden></div>
     <div class="viewbtns">
+      <button id="helpBtn" class="helpbtn" aria-pressed="false" aria-label="Help">?</button>
       <button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button>
       <button id="zfit" aria-label="Fit" title="Fit"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></button>
     </div>
@@ -756,7 +764,7 @@ header { flex-wrap: wrap; row-gap: 6px; }
   </main>
 
   <aside class="right">
-    <div class="rhead"><h2 data-i="parts">Thành phần</h2><span data-i="parts_tip">chuột phải để tùy chỉnh</span></div>
+    <div class="rhead"><h2 data-i="parts">Thành phần</h2><span class="note" data-i="parts_tip">chuột phải để tùy chỉnh</span></div>
     <div class="plist" id="plist"></div>
   </aside>
 </div>
@@ -2090,7 +2098,7 @@ const I18N = {
     opt_dims: 'Hiện chiều dài khâu', opt_trace: 'Hiện quỹ đạo', opt_snap: 'Bắt điểm lưới 1 mm', opt_infer: 'Gióng thẳng hàng với khớp khác',
     bg_title: 'Ảnh nền',
     bg_rot: 'Góc xoay', bg_rm: '⟳ −90°', bg_rp: '⟲ +90°', bg_fx: '⇋ Lật ngang', bg_fy: '⇵ Lật dọc', bg_reset: 'Đặt lại', bg_op: 'Độ đậm', bg_w: 'Chiều rộng', bg_lock: 'Khóa ảnh (không kéo được)', bg_show: 'Hiện ảnh', bg_replace: 'Đổi ảnh', bg_remove: 'Bỏ ảnh',
-    bg_note: 'Kéo ảnh để dời. Kéo ô vuông ở góc để đổi kích thước (Shift: giữ tâm), kéo nút tròn phía trên để xoay (Shift: bước 15°). Alt + lăn: tỉ lệ, Alt + Shift + lăn: xoay 5°. Khóa ảnh khi đã căn xong.',
+    bgs_origin: 'Gốc tọa độ O', bgs_pivot: 'Gối {n}', bgs_joint: 'Khớp {n}', bgs_hole: 'Lỗ chốt {n}', help_btn: 'Hướng dẫn & chú thích (bật/tắt)', bg_note: 'Kéo ảnh để dời. Kéo ô vuông ở góc để đổi kích thước (Shift: giữ tâm), kéo nút tròn phía trên để xoay (Shift: bước 15°). Alt + lăn: tỉ lệ, Alt + Shift + lăn: xoay 5°. Khi kéo, góc / tâm ảnh tự bắt vào gốc tọa độ, khớp, gối, lỗ chốt (Shift: tự do; kéo góc: Alt tự do). Khóa ảnh khi đã căn xong.',
     constraints: 'Ràng buộc', constraints_note: 'Khóa giữ nguyên chiều dài khâu hoặc vị trí gối khi kéo thả và chỉnh sửa.',
     lock_pivots: 'Khóa mọi gối', lock_dims: 'Khóa mọi khâu', unlock_all: 'Mở khóa tất cả',
     save: 'Lưu dự án (.xcc)', open: 'Mở dự án', clear: 'Xóa hết', proj_name: 'Tên',
@@ -2193,7 +2201,7 @@ const I18N = {
     opt_dims: 'Show link lengths', opt_trace: 'Show paths', opt_snap: 'Snap to 1 mm grid', opt_infer: 'Align with other joints',
     bg_title: 'Background image',
     bg_rot: 'Rotation', bg_rm: '⟳ −90°', bg_rp: '⟲ +90°', bg_fx: '⇋ Flip H', bg_fy: '⇵ Flip V', bg_reset: 'Reset', bg_op: 'Opacity', bg_w: 'Width', bg_lock: 'Lock image (no dragging)', bg_show: 'Show image', bg_replace: 'Replace image', bg_remove: 'Remove image',
-    bg_note: 'Drag the image to move it. Drag a corner square to resize (Shift: keep centre), drag the round handle on top to rotate (Shift: 15° steps). Alt + wheel: scale, Alt + Shift + wheel: rotate 5°. Lock the image when aligned.',
+    bgs_origin: 'Origin O', bgs_pivot: 'Pivot {n}', bgs_joint: 'Joint {n}', bgs_hole: 'Pin hole {n}', help_btn: 'Help & notes (toggle)', bg_note: 'Drag the image to move it. Drag a corner square to resize (Shift: keep centre), drag the round handle on top to rotate (Shift: 15° steps). Alt + wheel: scale, Alt + Shift + wheel: rotate 5°. While dragging, image corners / centre snap to the origin, joints, pivots and pin holes (Shift: free; corner drag: Alt free). Lock the image when aligned.',
     constraints: 'Constraints', constraints_note: 'Locks keep a link length or pivot position fixed while you drag and edit.',
     lock_pivots: 'Lock all pivots', lock_dims: 'Lock all links', unlock_all: 'Unlock all',
     save: 'Save project (.xcc)', open: 'Open project', clear: 'Clear all', proj_name: 'Name',
@@ -4046,7 +4054,7 @@ function skFormRows(sel, num, select, info, chk) {
   if (sel.k === 'e') {
     const e = sk.ents.find(x => x.id === sel.id), pm = SK.ptMap(sk);
     info(T('f_type'), esc(entLabel(e)));
-    if (e.type === 'line') { const a = pm.get(e.a), b = pm.get(e.b); num(T('f_len2'), Math.hypot(b.x - a.x, b.y - a.y), 'mm', v => setEntSize(e.id, v)); extra += `<p class="muted">${T('f_lennote')}</p>`; }
+    if (e.type === 'line') { const a = pm.get(e.a), b = pm.get(e.b); num(T('f_len2'), Math.hypot(b.x - a.x, b.y - a.y), 'mm', v => setEntSize(e.id, v)); extra += `<p class="muted note">${T('f_lennote')}</p>`; }
     if (e.type === 'circle' || e.type === 'arc') { const r = e.type === 'circle' ? e.r : Math.hypot(pm.get(e.a).x - pm.get(e.c).x, pm.get(e.a).y - pm.get(e.c).y); num(T('f_rad'), r, 'mm', v => setEntSize(e.id, v)); }
     if (e.type === 'spline') info(T('f_nv'), T('et_pts', { n: e.pts.length }));
     info(T('f_owner'), e.owner ? esc(nameOf('l', e.owner)) : T('f_ground'));
@@ -4059,10 +4067,10 @@ function skFormRows(sel, num, select, info, chk) {
     const c = sk.cons.find(x => x.id === sel.id); info(T('f_type'), esc(consLabel(c))); const ref = consRefText(c); if (ref) info(T('c_links') || '', esc(ref));
   } else if (sel.k === 'd') {
     const d = sk.dims.find(x => x.id === sel.id); info(T('f_type'), T('dt_' + d.type));
-    num(T('f_val2'), d.v, d.type === 'ang' ? '°' : 'mm', v => setDimVal(d.id, v), { step: d.type === 'ang' ? 1 : 0.1, ro: !!d.driven || lockedItem(sel) }); extra += `<label class="toggle"><input type="checkbox" class="fdriven" ${d.driven ? 'checked' : ''}><span>${T('f_driven')}</span></label><p class="muted">${T('f_dimnote')}</p>`;
+    num(T('f_val2'), d.v, d.type === 'ang' ? '°' : 'mm', v => setDimVal(d.id, v), { step: d.type === 'ang' ? 1 : 0.1, ro: !!d.driven || lockedItem(sel) }); extra += `<label class="toggle"><input type="checkbox" class="fdriven" ${d.driven ? 'checked' : ''}><span>${T('f_driven')}</span></label><p class="muted note">${T('f_dimnote')}</p>`;
   } else if (sel.k === 'r') {
     const r = S.regions.find(x => x.key === sel.id); info(T('f_type'), T('k_reg', { n: r.name })); info(T('f_area'), r.area.toFixed(1) + ' mm²');
-    if (lockedItem(sel)) extra += `<p class="muted">${T('body_locked')}</p><div class="btnrow"><button class="btn danger fdelpart" data-part="${r.feature.link}">${T('m_delpart')}</button></div>`; // CP của part: khóa
+    if (lockedItem(sel)) extra += `<p class="muted note">${T('body_locked')}</p><div class="btnrow"><button class="btn danger fdelpart" data-part="${r.feature.link}">${T('m_delpart')}</button></div>`; // CP của part: khóa
     else {
     const f = r.feature, opts = [['', T('f_none2')]]; for (const L of S.model.links.filter(L => L.kind !== 'cyl')) for (const op of ['union', 'subtract', 'intersect']) opts.push([op + ':' + L.id, L.name + ' · ' + T('op_' + op)]);
     select(T('f_bool'), opts, f ? f.op + ':' + f.link : '', v => { if (!v) setFeature(r.key, null); else { const [op, lid] = v.split(':'); setFeature(r.key, lid, op); } });
@@ -4070,7 +4078,7 @@ function skFormRows(sel, num, select, info, chk) {
     num(T('f_dy'), 0, 'mm', v => v && xfCommit(r.key, { type: 'move', dx: 0, dy: v }), { step: 1 });
     num(T('f_rot'), 0, '°', v => v && xfCommit(r.key, { type: 'rot', a: v * D2R }), { step: 5, dec: 1 });
     num(T('f_scale'), 1, '×', v => v > 0 && v !== 1 && xfCommit(r.key, { type: 'scale', k: v }), { step: 0.1 });
-    extra += `<div class="btnrow"><button class="btn" data-xf="v">${T('m_flipx')}</button><button class="btn" data-xf="h">${T('m_flipy')}</button></div><p class="muted">${T('f_xf_note')}</p>`;
+    extra += `<div class="btnrow"><button class="btn" data-xf="v">${T('m_flipx')}</button><button class="btn" data-xf="h">${T('m_flipy')}</button></div><p class="muted note">${T('f_xf_note')}</p>`;
     }
   }
   return extra;
@@ -4684,7 +4692,7 @@ function mateFormRows(sel, num, select, info) {
   }
   if (mo) ex += `<label class="toggle"><input type="checkbox" class="fmmrev" ${mo.rev ? 'checked' : ''}><span>${T('f_mm_rev')}</span></label>`;
   setTimeout(() => { document.querySelectorAll('.fmmotor').forEach(cb => cb.onchange = () => toggleMateMotor(m.id)); document.querySelectorAll('.fmmrev').forEach(cb => cb.onchange = () => setMotorOpt(mo.id, 'rev', cb.checked)); });
-  return `${ex}<p class="muted">${T('mt_note_' + m.type)}${mo ? ' ' + T(m.type === 'sld' ? 'mt_note_mlin' : 'mt_note_mrot') : ''}</p>`;
+  return `${ex}<p class="muted note">${T('mt_note_' + m.type)}${mo ? ' ' + T(m.type === 'sld' ? 'mt_note_mlin' : 'mt_note_mrot') : ''}</p>`;
 }
 function mateListGroup(group) {
   group('mates', T('grp_mates'), (S.model.mates || []).map(m => rowHTML('q', m.id, `<span class="sw" style="background:var(--accent);border-radius:50%;width:10px;height:10px"></span>`, esc(m.name) + ' · ' + mateLabel(m), mateBodies(m), '')), T('e_mates'));
@@ -6354,7 +6362,7 @@ function renderFreeDof() {
   else {
     if (gr !== md.length) h += `<p class="muted">${T('fd_mismatch', { g: gr, n: md.length })}</p>`;
     h += md.map((m, i) => { const t = modeText(m); return `<button class="fditem" data-i="${i}"><span class="fdn">${i + 1}</span><span><span class="fdh">${t.head}</span>${t.sub ? `<span class="fds">${t.sub}</span>` : ''}</span></button>`; }).join('');
-    h += `<p class="muted">${T('fd_note')}</p>`;
+    h += `<p class="muted note">${T('fd_note')}</p>`;
   }
   fdEl.innerHTML = h;
   const r = stChip.getBoundingClientRect(), w = fdEl.offsetWidth;
@@ -6902,14 +6910,14 @@ function feaPill(t, x, y, col, left) {
 // form part: vật liệu, bề dày, lực thử, kết quả tại tư thế hiện tại
 function matFormRows(L, num, select) {
   select(T('f_mat'), [['', T('mat_none')], ...Object.keys(MATS).map(k => [k, `${k} · E ${MATS[k].E} MPa · σy ${MATS[k].sy} MPa`]), ['custom', T('mat_custom')]], (L.mat && L.mat.m) || '', v => setPartMat(L.id, 'm', v));
-  if (!L.mat) return `<p class="muted">${T('f_mat_note')}</p>`;
+  if (!L.mat) return `<p class="muted note">${T('f_mat_note')}</p>`;
   num(T('f_thick'), L.mat.t || 2, 'mm', v => setPartMat(L.id, 't', v), { step: 0.1, dec: 2 });
   if (L.mat.m === 'custom') { num(T('f_E'), L.mat.E || 2000, 'MPa', v => setPartMat(L.id, 'E', v), { step: 100, dec: 0 }); num(T('f_sy'), L.mat.sy || 40, 'MPa', v => setPartMat(L.id, 'sy', v), { step: 1, dec: 0 }); }
   num(T('f_ftest'), L.mat.F || 0, 'N', v => setPartMat(L.id, 'F', v), { step: 0.5, dec: 1 });
   select(T('f_feaview'), [['sig', T('fea_v_sig')], ['disp', T('fea_v_disp')], ['none', T('fea_v_none')]], feaView(L), v => setPartMat(L.id, 'view', v));
   select(T('f_feascale'), [1, 2, 5, 10, 20, 50].map(k => [String(k), k === 1 ? T('fea_k1') : '×' + k]), String(feaScale(L)), v => setPartMat(L.id, 'scale', +v));
-  const h = `<label class="toggle"><input type="checkbox" class="fmotinf" ${S.model.motorInf ? 'checked' : ''}><span>${T('f_motinf')}</span></label>${S.model.motorInf ? `<p class="muted">${T('f_motinf_note')}</p>` : ''}`;
-  return h + `<div class="fearesult" data-l="${L.id}">${feaResultHTML(L)}</div><p class="muted">${T('f_mat_note2')}</p>`;
+  const h = `<label class="toggle"><input type="checkbox" class="fmotinf" ${S.model.motorInf ? 'checked' : ''}><span>${T('f_motinf')}</span></label>${S.model.motorInf ? `<p class="muted note">${T('f_motinf_note')}</p>` : ''}`;
+  return h + `<div class="fearesult" data-l="${L.id}">${feaResultHTML(L)}</div><p class="muted note">${T('f_mat_note2')}</p>`;
 }
 // kết quả tại tư thế hiện tại (cập nhật trực tiếp theo tư thế: feaFormLive, gọi từ renderProps(liveOnly))
 function feaResultHTML(L) {
@@ -6946,7 +6954,7 @@ function alignPanelHTML() {
       <div class="alrow"><label>${T('al_scale')}</label><div class="alin">${num('k', '×', 0.1)}</div><button class="btn" data-al="scale">${T('al_go')}</button></div>
       <div class="alrow"><label>${T('al_copy')} <span class="muted">(ΔX, ΔY)</span></label><div class="alin"></div><button class="btn" data-al="copy" ${nl ? '' : 'disabled'}>${T('al_go')}</button></div>
     </div>
-    <p class="muted">${T('al_note')}</p>`;
+    <p class="muted note">${T('al_note')}</p>`;
 }
 function mountAlignPanel(box) {
   box.innerHTML = alignPanelHTML();
@@ -7412,13 +7420,13 @@ function bgXfStart(hh, x, y) {
 }
 function bgXfMove(d, x, y, ev) {
   const bg = S.model.bg, m = s2w(x, y); d.moved = true;
-  if (d.hh.k === 'rot') { // xoay quanh tâm; Shift: bước 15°
+  if (d.hh.k === 'rot') { S.snap = null; // xoay quanh tâm; Shift: bước 15°
     let r = d.rot0 + (Math.atan2(m.y - d.y0, m.x - d.x0) - d.a0) * R2D; if (ev && ev.shiftKey) r = Math.round(r / 15) * 15;
     bg.rot = ((r % 360) + 540) % 360 - 180; return;
   }
   // kéo góc: giữ góc đối diện (Shift: giữ tâm), giữ tỉ lệ ảnh
   const centre = ev && ev.shiftKey, A = centre ? { x: d.x0, y: d.y0 } : d.anchor, D = { x: d.corner.x - A.x, y: d.corner.y - A.y }, L2 = D.x * D.x + D.y * D.y || 1;
-  const k = Math.max(0.02, ((m.x - A.x) * D.x + (m.y - A.y) * D.y) / L2);
+  const k = bgResizeSnap(A, D, Math.max(0.02, ((m.x - A.x) * D.x + (m.y - A.y) * D.y) / L2), ev && ev.altKey); // Alt: không bắt điểm
   bg.w = Math.max(2, d.w0 * k);
   if (centre) { bg.x = d.x0; bg.y = d.y0; } else { bg.x = A.x + D.x * k / 2; bg.y = A.y + D.y * k / 2; }
 }
@@ -7431,6 +7439,42 @@ function bgOp(op) {
   else if (op === 'fy') bg.fy = !bg.fy;
   else if (op === 'reset') { bg.rot = 0; bg.fx = false; bg.fy = false; }
   syncBgPanel(); changed();
+}
+// ===== Bắt góc ảnh nền khi kéo (2026-12-16) =====
+// đích: gốc tọa độ, khớp / gối / lỗ chốt (vị trí hiện tại, bỏ khớp khung ẩn của part), tâm tròn / cung phác thảo
+function bgSnapTargets() {
+  const out = [{ p: { x: 0, y: 0 }, label: T('bgs_origin') }];
+  for (const j of S.model.joints) {
+    if (j.hidden) continue; const p = S.pos[j.id] || j; if (!p) continue;
+    out.push({ p: { x: p.x, y: p.y }, label: T(j.fixed ? 'bgs_pivot' : movableHole(j.id) ? 'bgs_hole' : 'bgs_joint', { n: j.name || '' }) });
+  }
+  const sk = S.model.sketch; if (sk && S.opt.sketch !== false) {
+    const pm = SK.ptMap(sk); XF = skXform(true);
+    for (const e of sk.ents) { if ((e.type !== 'circle' && e.type !== 'arc') || !e.c) continue; const p = skP(e.c, pm); if (p) out.push({ p: { x: p.x, y: p.y }, label: T('sn_hole') }); }
+  }
+  return out;
+}
+const bgSnapTol = () => 12 / S.view.s; // 12 px màn hình
+// dời ảnh: thử 4 góc + tâm, lấy cặp (điểm ảnh, đích) gần nhất trong ngưỡng → dời đúng vào đích
+function bgMoveSnap(bg, raw, free) {
+  bg.x = raw.x; bg.y = raw.y; S.snap = null; if (free) return;
+  const H = bgHandles(bg), pts = H.corners.concat([{ x: bg.x, y: bg.y }]), tg = bgSnapTargets(); let best = null, bd = bgSnapTol();
+  for (const q of pts) for (const t of tg) { const d = Math.hypot(t.p.x - q.x, t.p.y - q.y); if (d < bd) { bd = d; best = { q, t }; } }
+  if (!best) return;
+  bg.x += best.t.p.x - best.q.x; bg.y += best.t.p.y - best.q.y;
+  S.snap = { t: 'bg', p: best.t.p, label: best.t.label };
+}
+// đổi kích thước (giữ tỉ lệ, góc chạy trên đường chéo từ điểm neo A): bắt khi đích nằm gần đường chéo và gần góc đang kéo
+function bgResizeSnap(A, D, k, free) {
+  S.snap = null; if (free) return k;
+  const L2 = D.x * D.x + D.y * D.y || 1, C = { x: A.x + D.x * k, y: A.y + D.y * k }, tol = bgSnapTol(); let best = null, bd = tol;
+  for (const t of bgSnapTargets()) {
+    const kt = ((t.p.x - A.x) * D.x + (t.p.y - A.y) * D.y) / L2; if (kt < 0.02) continue;
+    const Ct = { x: A.x + D.x * kt, y: A.y + D.y * kt }, off = Math.hypot(t.p.x - Ct.x, t.p.y - Ct.y), d = Math.hypot(t.p.x - C.x, t.p.y - C.y);
+    if (off < tol && d < bd) { bd = d; best = { kt, t }; }
+  }
+  if (!best) return k;
+  S.snap = { t: 'bg', p: best.t.p, label: best.t.label }; return best.kt;
 }
 
 // ===== C12: tổng hợp cơ cấu 4 khâu theo tư thế (motion generation, kiểu MotionGen / Burmester) =====
@@ -7581,7 +7625,7 @@ function renderSynth() {
       <button class="btn primary syap" data-ap="${i}">${T('sy_apply')}</button>
     </div>`).join('');
   synEl.innerHTML = `<div class="tphead"><h3>${T('sy_title')}</h3><button class="x" id="syClose" aria-label="Close">×</button></div>
-    <p class="muted">${T('sy_note')}</p>
+    <p class="muted note">${T('sy_note')}</p>
     <div class="btnrow"><button class="btn" id="syAddPose" aria-pressed="${S.tool === 'synpose'}">${T('sy_addpose')}</button><button class="btn" id="syAddPiv" ${(D.pivots || []).length >= 2 ? 'disabled' : ''}>${T('sy_addpiv')}</button><button class="btn danger" id="syClear">${T('sy_clear')}</button></div>
     <table class="sytab"><thead><tr><th></th><th>x</th><th>y</th><th>φ°</th><th></th></tr></thead><tbody>${poses}${piv}</tbody></table>
     <div class="btnrow"><button class="btn primary" id="syRun" ${D.poses.length < 3 || SY.busy ? 'disabled' : ''}>${T('sy_run', { n: D.poses.length })}</button></div>
@@ -7767,7 +7811,7 @@ function linMotorFormRows(j, num, select, info) {
   num(T('f_ratio'), mo.ratio ?? 1, '×', v => setRatio(mo.id, v), { step: 0.5 });
   const dist = (mo.max - mo.min) * (pb === 'rec' ? 2 : 1);
   info(T('f_cycle'), T(pb === 'single' ? 'mm_cycle1' : 'mm_cycle', { t: cyc.toFixed(2), v: (dist / cyc).toFixed(1), u: 'mm/s' }));
-  h += `<label class="toggle"><input type="checkbox" class="flmrev" ${mo.rev ? 'checked' : ''}><span>${T('f_mm_rev')}</span></label><p class="muted">${T(j.path ? 'f_lm_note_p' : 'f_lm_note_s')}</p>`;
+  h += `<label class="toggle"><input type="checkbox" class="flmrev" ${mo.rev ? 'checked' : ''}><span>${T('f_mm_rev')}</span></label><p class="muted note">${T(j.path ? 'f_lm_note_p' : 'f_lm_note_s')}</p>`;
   return h;
 }
 // điểm thế giới tại vị trí s dọc dẫn hướng của ràng buộc motor c (tư thế P)
@@ -8379,7 +8423,11 @@ function dragMove(x, y, w) {
   if (drag.kind === 'syn') { synMove(drag, x, y, lastEv); return; }
   if (drag.kind === 'none') return;
   if (drag.kind === 'bgxf') { bgXfMove(drag, x, y, lastEv); syncBgPanel(); draw(); return; }
-  if (drag.kind === 'bg') { const bg = S.model.bg; bg.x += w.x - drag.last.x; bg.y += w.y - drag.last.y; drag.last = w; drag.moved = true; draw(); return; }
+  if (drag.kind === 'bg') { // dời ảnh nền: bắt góc / tâm ảnh vào gốc, khớp, gối, lỗ chốt (Shift: tự do)
+    const bg = S.model.bg; if (!drag.raw) drag.raw = { x: bg.x, y: bg.y };
+    drag.raw.x += w.x - drag.last.x; drag.raw.y += w.y - drag.last.y; drag.last = w; drag.moved = true;
+    bgMoveSnap(bg, drag.raw, lastEv && lastEv.shiftKey); syncBgPanel(); draw(); return;
+  }
   if (drag.kind === 'meas') {
     const m = getMeas(drag.id); if (m.kind !== 'dist') return; const P = m.p.map(r => refWorld(r)); const dx = P[1].x - P[0].x, dy = P[1].y - P[0].y, d = Math.hypot(dx, dy) || 1;
     m.off = ((w.x - P[0].x) * -dy + (w.y - P[0].y) * dx) / d; drag.moved = true; draw();
@@ -8409,7 +8457,7 @@ function endDrag() {
   if (d.kind === 'skxf') { xfDragEnd(d); return; }
   if (d.kind === 'body') { if (!d.moved) return; for (const id in S.pos) { const j = getJ(id); if (j) { j.x = S.pos[id].x; j.y = S.pos[id].y; } } refreshMotorPhases(); rebuild(); return; }
   if (d.kind && d.kind.startsWith('sk')) { skDragEnd(d); return; }
-  if ((d.kind === 'bg' || d.kind === 'bgxf') && d.moved) { syncBgPanel(); changed(); return; }
+  if (d.kind === 'bg' || d.kind === 'bgxf') { S.snap = null; if (d.moved) { syncBgPanel(); changed(); } else draw(); return; }
   if (d.kind === 'meas' && d.moved) changed();
 }
 cv.addEventListener('pointerup', ev => {
@@ -8593,8 +8641,15 @@ function updateHint() {
   if (t.startsWith('mt_')) { const ty = t.slice(3); h = T('h_mate', { t: T('mt_' + ty), n: mateNeed(ty, S.mpick.length) }); }
   else if (t.startsWith('cn_')) { const ty = t.slice(3); h = ty === 'dim' ? T(S.cpick.length ? 'h_dim2' : 'h_dim0') : T('h_cons_more', { t: T('t_c_' + ty), n: T('need_' + ty) }); }
   else h = map[t] + (t !== 'select' && !t.startsWith('sk_') ? T('h_esc') : '');
-  document.getElementById('hint').innerHTML = h;
+  const he = document.getElementById('hint'), help = document.body.classList.contains('help');
+  // chế độ gọn (mặc định): công cụ Chọn không hiện hướng dẫn; công cụ khác hiện một dòng ngắn
+  he.innerHTML = h; he.hidden = !h || (!help && t === 'select'); he.classList.toggle('full', help); he.title = help ? '' : he.textContent;
 }
+// nút ? (góc phải trên): bật/tắt hướng dẫn, chú thích trong bảng và ô (?) — chỉ nhớ trong phiên
+document.getElementById('helpBtn').onclick = () => {
+  const on = document.body.classList.toggle('help');
+  document.getElementById('helpBtn').setAttribute('aria-pressed', on); updateHint();
+};
 // phím tắt lấy từ trường k của TOOLBAR (một nguồn duy nhất cho tooltip và bàn phím): 'L' → 'l', 'Shift+O' → 'S-o'
 const TOOL_KEYS = Object.fromEntries(TOOLBAR.flatMap(g => g.tools).filter(t => t.id && t.k).map(t => [t.k.replace(/^Shift\+/, 'S-').toLowerCase().replace(/^s-/, 'S-'), t.id]));
 window.addEventListener('keydown', ev => {
@@ -8756,7 +8811,7 @@ function formHTML(sel) {
     if (j.slider) num(T('f_slang'), j.slider.ang * R2D, '°', v => setSlotAngle(j.id, v), { step: 1, dec: 1 });
     extra += linMotorFormRows(j, num, select, info);
     { const own = new Set(linksOf(j.id).map(L => L.id)); select(T('f_slot'), [['', T('f_none')], ...S.model.slots.filter(s => s.link ? !own.has(s.link) : !j.fixed).map(s => [s.id, s.name])], j.slot || '', v => attachSlot(j.id, v || null, !!v)); }
-    extra += `<label class="toggle"><input type="checkbox" class="ftrace" ${j.trace ? 'checked' : ''}><span>${T('f_trace')}</span></label><p class="muted">${T('f_pose_note')}${mo ? ' ' + T('f_ratio_note') : ''}</p>`;
+    extra += `<label class="toggle"><input type="checkbox" class="ftrace" ${j.trace ? 'checked' : ''}><span>${T('f_trace')}</span></label><p class="muted note">${T('f_pose_note')}${mo ? ' ' + T('f_ratio_note') : ''}</p>`;
   } else if (sel.k === 'l') {
     const L = o, D = designMap(S.model);
     if (L.kind === 'cyl') {
@@ -8765,13 +8820,13 @@ function formHTML(sel) {
       num(T('f_cmin'), L.cyl.min, 'mm', v => setCylStroke(L.id, v, L.cyl.max));
       num(T('f_cmax'), L.cyl.max, 'mm', v => setCylStroke(L.id, L.cyl.min, v));
       const mo = cylMotor(L.id); if (mo) num(T('f_ratio'), mo.ratio ?? 1, '×', v => setRatio(mo.id, v), { step: 0.5 });
-      extra += `<label class="toggle"><input type="checkbox" class="fcylm" ${mo ? 'checked' : ''}><span>${T('m_cylmotor')}</span></label><p class="muted">${T('f_cyl_note')}</p>`;
+      extra += `<label class="toggle"><input type="checkbox" class="fcylm" ${mo ? 'checked' : ''}><span>${T('m_cylmotor')}</span></label><p class="muted note">${T('f_cyl_note')}</p>`;
     } else if (L.kind === 'body') {
       // hộp tích bật/tắt nhanh, đặt đầu phần tùy chọn của part
       extra += `<div class="physbox"><label class="toggle"><input type="checkbox" class="fgrav" ${L.grav ? 'checked' : ''}><span>${T('f_grav')} <kbd class="kbd">W</kbd></span></label>`;
       extra += `<label class="toggle"><input type="checkbox" class="fspr" ${L.spr ? 'checked' : ''}><span>${T('f_spr')} <kbd class="kbd">J</kbd></span></label></div>`;
       extra += `<div class="btnrow"><button class="btn fhole">${T('m_addhole_p')}</button><button class="btn fslot">${T('m_addslot')}</button></div>`;
-      extra += `<p class="muted">${T('body_note')} ${T('body_locked')}</p><div class="btnrow"><button class="btn danger fdelpart">${T('m_delpart')}</button></div>`;
+      extra += `<p class="muted note">${T('body_note')} ${T('body_locked')}</p><div class="btnrow"><button class="btn danger fdelpart">${T('m_delpart')}</button></div>`;
       extra += `<div class="matbox"><div class="mathead">${T('f_mathead')}</div>${matFormRows(L, num, select)}</div>`;
       if (L.spr) { num(T('f_k'), L.k ?? 0.5, 'N/mm', v => setPartPhys(L.id, 'k', v), { step: 0.05, dec: 2 }); if (L.grav) num(T('f_mass'), L.mass ?? 20, 'g', v => setPartPhys(L.id, 'mass', v), { step: 1, dec: 0 }); }
       if (L.spr) extra += `<div class="btnrow"><button class="btn frest">${T('f_rest')}</button></div>`;
@@ -8780,7 +8835,7 @@ function formHTML(sel) {
         if (L.guide) {
           num(T('f_glen'), L.guide.len, 'mm', v => setGuide(L.id, 'len', v), { step: 1, dec: 1 }); num(T('f_gx'), L.guide.x, 'mm', v => setGuide(L.id, 'x', v), { step: 1, dec: 1 }); num(T('f_gy'), L.guide.y, 'mm', v => setGuide(L.id, 'y', v), { step: 1, dec: 1 });
           const gs = guideSpan(L, S.pos); if (gs) num(T('f_gcur'), gs.out ? 0 : gs.L, 'mm', () => {}, { ro: true, dec: 1 });
-          extra += `<div class="btnrow"><button class="btn fgfit">${T('f_gfit')}</button></div><p class="muted">${T('f_guide_note', { m: muG() })}</p>`;
+          extra += `<div class="btnrow"><button class="btn fgfit">${T('f_gfit')}</button></div><p class="muted note">${T('f_guide_note', { m: muG() })}</p>`;
         }
       }
       if (L.grav || L.spr) extra += `<p class="muted">${S.model.phys === false ? T('f_phys_off') : L.grav && L.spr ? T('f_sag', { s: ((L.mass ?? 20) * 0.00981 / (L.k ?? 0.5)).toFixed(2) }) : L.grav ? T('f_grav_note') : T('f_spr_note')}</p>`;
@@ -8788,7 +8843,7 @@ function formHTML(sel) {
     else for (const [a, b] of linkPairs(L)) num(T('f_len', { a: esc(jname(a)), b: esc(jname(b)) }), Math.hypot(D[b].x - D[a].x, D[b].y - D[a].y), 'mm', v => setLinkLen(L.id, a, b, v), { lock: 'llen', locked: !!lk(L).len });
     num(T('f_w'), L.w || 6, 'mm', v => setLinkWidth(L.id, v), { step: 0.5, dec: 1 });
     if (L.kind !== 'cyl') {
-      num(T('f_layer'), L.layer || 0, '', v => setLinkLayer(L.id, v), { step: 1, dec: 0 }); extra += `<p class="muted">${T('f_layer_note')}</p>`;
+      num(T('f_layer'), L.layer || 0, '', v => setLinkLayer(L.id, v), { step: 1, dec: 0 }); extra += `<p class="muted note">${T('f_layer_note')}</p>`;
       extra += `<label class="toggle"><input type="checkbox" class="fnocoll" ${L.nocoll ? 'checked' : ''}><span>${T('f_nocoll')}</span></label><label class="toggle"><input type="checkbox" class="fsweep" ${L.sweep ? 'checked' : ''}><span>${T('f_sweep')}</span></label>`;
     }
   } else if (sel.k === 's') {
@@ -8800,12 +8855,12 @@ function formHTML(sel) {
     const m = o, v = measValue(m), can = m.kind === 'dist' && m.p[0].j && m.p[1].j;
     if (m.kind === 'dist') num(T('f_val'), m.fixed ? m.val : v, 'mm', val => setMeasVal(m.id, val), { ro: !can, live: 'meas' });
     else num(T('f_val'), v, isAngMeas(m) ? '°' : 'mm', () => {}, { ro: true, dec: isAngMeas(m) ? 1 : 2, live: 'meas' });
-    if (m.kind === 'dist') extra += `<label class="toggle"><input type="checkbox" class="fmfix" ${m.fixed ? 'checked' : ''} ${can ? '' : 'disabled'}><span>${T('f_fixed')}</span></label><p class="muted">${T('f_meas_note')}</p>`;
+    if (m.kind === 'dist') extra += `<label class="toggle"><input type="checkbox" class="fmfix" ${m.fixed ? 'checked' : ''} ${can ? '' : 'disabled'}><span>${T('f_fixed')}</span></label><p class="muted note">${T('f_meas_note')}</p>`;
   }
   return { html: `<div class="props">${rows.join('')}</div>${extra}<div class="btnrow"><button class="btn danger fdel">${T('del')}</button></div>`, fields };
 }
 function mountForm(box, sel) {
-  if (!sel || !getAny(sel)) { box.innerHTML = `<p class="muted">${T('noSel')}</p>`; return; }
+  if (!sel || !getAny(sel)) { box.innerHTML = `<p class="muted note">${T('noSel')}</p>`; return; }
   // dựng lại form khi đang gõ / ↑↓ trên một ô → focus lại đúng ô đó (id ô đổi mỗi lần dựng nên dò theo thứ tự)
   const ae = document.activeElement, q = 'input, select, textarea', fi = ae && box.contains(ae) ? [...box.querySelectorAll(q)].indexOf(ae) : -1;
   const sameSel = fi >= 0 && box._sel && box._sel.k === sel.k && box._sel.id === sel.id;
@@ -9706,7 +9761,7 @@ function mountMPPanel(box) {
       <div class="alrow"><label>${T('mp_moveby')}</label><div class="alin">${num('mdx', 'ΔX', 0.5)}${num('mdy', 'ΔY', 0.5)}</div><button class="btn" data-mpgo="move">${T('mp_apply')}</button></div>
       <div class="alrow"><label>${T('mp_rotby')}</label><div class="alin">${num('mang', '°', 5)}</div><button class="btn" data-mpgo="rot">${T('mp_apply')}</button></div>
       <div class="alrow"><label>${T('mp_pattern')}</label><div class="alin"><button class="btn" data-mpgo="lpat">${T('t_mp_lpat')}</button><button class="btn" data-mpgo="cpat">${T('t_mp_cpat')}</button></div></div>
-    </div><p class="muted">${T('mp_note')}</p>`;
+    </div><p class="muted note">${T('mp_note')}</p>`;
   box.querySelectorAll('[data-mpv]').forEach(el => el.onchange = () => { const v = evalExpr(el.value); if (Number.isFinite(v)) S.topt[el.dataset.mpv] = v; });
   box.querySelectorAll('[data-mpal]').forEach(b => b.onclick = () => mpAlign(b.dataset.mpal));
   box.querySelectorAll('[data-mpgo]').forEach(b => b.onclick = () => { const k = b.dataset.mpgo; if (k === 'move') mpMoveBy(+S.topt.mdx || 0, +S.topt.mdy || 0); else if (k === 'rot') mpRotateBy(+S.topt.mang || 0); else setTool('mp_' + k); });
@@ -10532,7 +10587,7 @@ function applyLang() {
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-i]').forEach(el => el.textContent = T(el.dataset.i));
   document.getElementById('lang-vi').setAttribute('aria-pressed', lang === 'vi'); document.getElementById('lang-en').setAttribute('aria-pressed', lang === 'en');
-  document.getElementById('reverse').title = T('rev_tip'); document.getElementById('limitSw').title = T('lim_tip');
+  document.getElementById('reverse').title = T('rev_tip'); document.getElementById('helpBtn').title = T('help_btn'); document.getElementById('limitSw').title = T('lim_tip');
   renderToolbar(); renderPresets(); updateHint(); renderToolOpts(); renderAll();
 }
 // đổi ngôn ngữ chỉ trong phiên này — không ghi gì lên máy, chạy offline hoàn toàn

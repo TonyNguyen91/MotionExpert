@@ -109,7 +109,7 @@ function formHTML(sel) {
     if (j.slider) num(T('f_slang'), j.slider.ang * R2D, '°', v => setSlotAngle(j.id, v), { step: 1, dec: 1 });
     extra += linMotorFormRows(j, num, select, info);
     { const own = new Set(linksOf(j.id).map(L => L.id)); select(T('f_slot'), [['', T('f_none')], ...S.model.slots.filter(s => s.link ? !own.has(s.link) : !j.fixed).map(s => [s.id, s.name])], j.slot || '', v => attachSlot(j.id, v || null, !!v)); }
-    extra += `<label class="toggle"><input type="checkbox" class="ftrace" ${j.trace ? 'checked' : ''}><span>${T('f_trace')}</span></label><p class="muted">${T('f_pose_note')}${mo ? ' ' + T('f_ratio_note') : ''}</p>`;
+    extra += `<label class="toggle"><input type="checkbox" class="ftrace" ${j.trace ? 'checked' : ''}><span>${T('f_trace')}</span></label><p class="muted note">${T('f_pose_note')}${mo ? ' ' + T('f_ratio_note') : ''}</p>`;
   } else if (sel.k === 'l') {
     const L = o, D = designMap(S.model);
     if (L.kind === 'cyl') {
@@ -118,13 +118,13 @@ function formHTML(sel) {
       num(T('f_cmin'), L.cyl.min, 'mm', v => setCylStroke(L.id, v, L.cyl.max));
       num(T('f_cmax'), L.cyl.max, 'mm', v => setCylStroke(L.id, L.cyl.min, v));
       const mo = cylMotor(L.id); if (mo) num(T('f_ratio'), mo.ratio ?? 1, '×', v => setRatio(mo.id, v), { step: 0.5 });
-      extra += `<label class="toggle"><input type="checkbox" class="fcylm" ${mo ? 'checked' : ''}><span>${T('m_cylmotor')}</span></label><p class="muted">${T('f_cyl_note')}</p>`;
+      extra += `<label class="toggle"><input type="checkbox" class="fcylm" ${mo ? 'checked' : ''}><span>${T('m_cylmotor')}</span></label><p class="muted note">${T('f_cyl_note')}</p>`;
     } else if (L.kind === 'body') {
       // hộp tích bật/tắt nhanh, đặt đầu phần tùy chọn của part
       extra += `<div class="physbox"><label class="toggle"><input type="checkbox" class="fgrav" ${L.grav ? 'checked' : ''}><span>${T('f_grav')} <kbd class="kbd">W</kbd></span></label>`;
       extra += `<label class="toggle"><input type="checkbox" class="fspr" ${L.spr ? 'checked' : ''}><span>${T('f_spr')} <kbd class="kbd">J</kbd></span></label></div>`;
       extra += `<div class="btnrow"><button class="btn fhole">${T('m_addhole_p')}</button><button class="btn fslot">${T('m_addslot')}</button></div>`;
-      extra += `<p class="muted">${T('body_note')} ${T('body_locked')}</p><div class="btnrow"><button class="btn danger fdelpart">${T('m_delpart')}</button></div>`;
+      extra += `<p class="muted note">${T('body_note')} ${T('body_locked')}</p><div class="btnrow"><button class="btn danger fdelpart">${T('m_delpart')}</button></div>`;
       extra += `<div class="matbox"><div class="mathead">${T('f_mathead')}</div>${matFormRows(L, num, select)}</div>`;
       if (L.spr) { num(T('f_k'), L.k ?? 0.5, 'N/mm', v => setPartPhys(L.id, 'k', v), { step: 0.05, dec: 2 }); if (L.grav) num(T('f_mass'), L.mass ?? 20, 'g', v => setPartPhys(L.id, 'mass', v), { step: 1, dec: 0 }); }
       if (L.spr) extra += `<div class="btnrow"><button class="btn frest">${T('f_rest')}</button></div>`;
@@ -133,7 +133,7 @@ function formHTML(sel) {
         if (L.guide) {
           num(T('f_glen'), L.guide.len, 'mm', v => setGuide(L.id, 'len', v), { step: 1, dec: 1 }); num(T('f_gx'), L.guide.x, 'mm', v => setGuide(L.id, 'x', v), { step: 1, dec: 1 }); num(T('f_gy'), L.guide.y, 'mm', v => setGuide(L.id, 'y', v), { step: 1, dec: 1 });
           const gs = guideSpan(L, S.pos); if (gs) num(T('f_gcur'), gs.out ? 0 : gs.L, 'mm', () => {}, { ro: true, dec: 1 });
-          extra += `<div class="btnrow"><button class="btn fgfit">${T('f_gfit')}</button></div><p class="muted">${T('f_guide_note', { m: muG() })}</p>`;
+          extra += `<div class="btnrow"><button class="btn fgfit">${T('f_gfit')}</button></div><p class="muted note">${T('f_guide_note', { m: muG() })}</p>`;
         }
       }
       if (L.grav || L.spr) extra += `<p class="muted">${S.model.phys === false ? T('f_phys_off') : L.grav && L.spr ? T('f_sag', { s: ((L.mass ?? 20) * 0.00981 / (L.k ?? 0.5)).toFixed(2) }) : L.grav ? T('f_grav_note') : T('f_spr_note')}</p>`;
@@ -141,7 +141,7 @@ function formHTML(sel) {
     else for (const [a, b] of linkPairs(L)) num(T('f_len', { a: esc(jname(a)), b: esc(jname(b)) }), Math.hypot(D[b].x - D[a].x, D[b].y - D[a].y), 'mm', v => setLinkLen(L.id, a, b, v), { lock: 'llen', locked: !!lk(L).len });
     num(T('f_w'), L.w || 6, 'mm', v => setLinkWidth(L.id, v), { step: 0.5, dec: 1 });
     if (L.kind !== 'cyl') {
-      num(T('f_layer'), L.layer || 0, '', v => setLinkLayer(L.id, v), { step: 1, dec: 0 }); extra += `<p class="muted">${T('f_layer_note')}</p>`;
+      num(T('f_layer'), L.layer || 0, '', v => setLinkLayer(L.id, v), { step: 1, dec: 0 }); extra += `<p class="muted note">${T('f_layer_note')}</p>`;
       extra += `<label class="toggle"><input type="checkbox" class="fnocoll" ${L.nocoll ? 'checked' : ''}><span>${T('f_nocoll')}</span></label><label class="toggle"><input type="checkbox" class="fsweep" ${L.sweep ? 'checked' : ''}><span>${T('f_sweep')}</span></label>`;
     }
   } else if (sel.k === 's') {
@@ -153,12 +153,12 @@ function formHTML(sel) {
     const m = o, v = measValue(m), can = m.kind === 'dist' && m.p[0].j && m.p[1].j;
     if (m.kind === 'dist') num(T('f_val'), m.fixed ? m.val : v, 'mm', val => setMeasVal(m.id, val), { ro: !can, live: 'meas' });
     else num(T('f_val'), v, isAngMeas(m) ? '°' : 'mm', () => {}, { ro: true, dec: isAngMeas(m) ? 1 : 2, live: 'meas' });
-    if (m.kind === 'dist') extra += `<label class="toggle"><input type="checkbox" class="fmfix" ${m.fixed ? 'checked' : ''} ${can ? '' : 'disabled'}><span>${T('f_fixed')}</span></label><p class="muted">${T('f_meas_note')}</p>`;
+    if (m.kind === 'dist') extra += `<label class="toggle"><input type="checkbox" class="fmfix" ${m.fixed ? 'checked' : ''} ${can ? '' : 'disabled'}><span>${T('f_fixed')}</span></label><p class="muted note">${T('f_meas_note')}</p>`;
   }
   return { html: `<div class="props">${rows.join('')}</div>${extra}<div class="btnrow"><button class="btn danger fdel">${T('del')}</button></div>`, fields };
 }
 function mountForm(box, sel) {
-  if (!sel || !getAny(sel)) { box.innerHTML = `<p class="muted">${T('noSel')}</p>`; return; }
+  if (!sel || !getAny(sel)) { box.innerHTML = `<p class="muted note">${T('noSel')}</p>`; return; }
   // dựng lại form khi đang gõ / ↑↓ trên một ô → focus lại đúng ô đó (id ô đổi mỗi lần dựng nên dò theo thứ tự)
   const ae = document.activeElement, q = 'input, select, textarea', fi = ae && box.contains(ae) ? [...box.querySelectorAll(q)].indexOf(ae) : -1;
   const sameSel = fi >= 0 && box._sel && box._sel.k === sel.k && box._sel.id === sel.id;

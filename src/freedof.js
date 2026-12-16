@@ -107,7 +107,7 @@ function renderFreeDof() {
   else {
     if (gr !== md.length) h += `<p class="muted">${T('fd_mismatch', { g: gr, n: md.length })}</p>`;
     h += md.map((m, i) => { const t = modeText(m); return `<button class="fditem" data-i="${i}"><span class="fdn">${i + 1}</span><span><span class="fdh">${t.head}</span>${t.sub ? `<span class="fds">${t.sub}</span>` : ''}</span></button>`; }).join('');
-    h += `<p class="muted">${T('fd_note')}</p>`;
+    h += `<p class="muted note">${T('fd_note')}</p>`;
   }
   fdEl.innerHTML = h;
   const r = stChip.getBoundingClientRect(), w = fdEl.offsetWidth;

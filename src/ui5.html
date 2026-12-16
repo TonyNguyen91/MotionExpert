@@ -52,12 +52,12 @@
       <div class="bgbtns"><button class="btn" id="bgRm" data-i="bg_rm" title="−90°">⟳ −90°</button><button class="btn" id="bgRp" data-i="bg_rp" title="+90°">⟲ +90°</button><button class="btn" id="bgFx" data-i="bg_fx">⇋ Lật ngang</button><button class="btn" id="bgFy" data-i="bg_fy">⇵ Lật dọc</button><button class="btn" id="bgReset" data-i="bg_reset">Đặt lại</button></div>
       <label class="toggle"><input type="checkbox" id="bgLock"><span data-i="bg_lock">Khóa ảnh (không kéo được)</span></label>
       <label class="toggle"><input type="checkbox" id="bgShow" checked><span data-i="bg_show">Hiện ảnh</span></label>
-      <p class="muted" data-i="bg_note">Kéo ảnh để dời. Kéo ô vuông ở góc để đổi kích thước (Shift: giữ tâm), kéo nút tròn phía trên để xoay (Shift: bước 15°). Alt + lăn: tỉ lệ, Alt + Shift + lăn: xoay 5°. Khóa ảnh khi đã căn xong.</p>
+      <p class="muted note" data-i="bg_note">Kéo ảnh để dời. Kéo ô vuông ở góc để đổi kích thước (Shift: giữ tâm), kéo nút tròn phía trên để xoay (Shift: bước 15°). Alt + lăn: tỉ lệ, Alt + Shift + lăn: xoay 5°. Khóa ảnh khi đã căn xong.</p>
       <div class="btnrow"><button class="btn" id="bgReplace" data-i="bg_replace">Đổi ảnh</button><button class="btn danger" id="bgRemove" data-i="bg_remove">Bỏ ảnh</button></div>
     </section>
     <section class="sec">
       <h2 data-i="constraints">Ràng buộc</h2>
-      <p class="muted" data-i="constraints_note">Khóa giữ nguyên chiều dài khâu hoặc vị trí gối khi kéo thả và chỉnh sửa.</p>
+      <p class="muted note" data-i="constraints_note">Khóa giữ nguyên chiều dài khâu hoặc vị trí gối khi kéo thả và chỉnh sửa.</p>
       <div class="btnrow"><button class="btn" id="lockPivots" data-i="lock_pivots">Khóa mọi gối</button><button class="btn" id="lockDims" data-i="lock_dims">Khóa mọi khâu</button><button class="btn" id="unlockAll" data-i="unlock_all">Mở khóa tất cả</button></div>
     </section>
   </div>
@@ -67,6 +67,7 @@
     <div class="hint" id="hint"></div>
     <div class="topts" id="topts" hidden></div>
     <div class="viewbtns">
+      <button id="helpBtn" class="helpbtn" aria-pressed="false" aria-label="Help">?</button>
       <button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button>
       <button id="zfit" aria-label="Fit" title="Fit"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></button>
     </div>
@@ -129,7 +130,7 @@
   </main>
 
   <aside class="right">
-    <div class="rhead"><h2 data-i="parts">Thành phần</h2><span data-i="parts_tip">chuột phải để tùy chỉnh</span></div>
+    <div class="rhead"><h2 data-i="parts">Thành phần</h2><span class="note" data-i="parts_tip">chuột phải để tùy chỉnh</span></div>
     <div class="plist" id="plist"></div>
   </aside>
 </div>

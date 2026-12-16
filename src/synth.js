@@ -146,7 +146,7 @@ function renderSynth() {
       <button class="btn primary syap" data-ap="${i}">${T('sy_apply')}</button>
     </div>`).join('');
   synEl.innerHTML = `<div class="tphead"><h3>${T('sy_title')}</h3><button class="x" id="syClose" aria-label="Close">×</button></div>
-    <p class="muted">${T('sy_note')}</p>
+    <p class="muted note">${T('sy_note')}</p>
     <div class="btnrow"><button class="btn" id="syAddPose" aria-pressed="${S.tool === 'synpose'}">${T('sy_addpose')}</button><button class="btn" id="syAddPiv" ${(D.pivots || []).length >= 2 ? 'disabled' : ''}>${T('sy_addpiv')}</button><button class="btn danger" id="syClear">${T('sy_clear')}</button></div>
     <table class="sytab"><thead><tr><th></th><th>x</th><th>y</th><th>φ°</th><th></th></tr></thead><tbody>${poses}${piv}</tbody></table>
     <div class="btnrow"><button class="btn primary" id="syRun" ${D.poses.length < 3 || SY.busy ? 'disabled' : ''}>${T('sy_run', { n: D.poses.length })}</button></div>

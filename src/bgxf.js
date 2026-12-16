@@ -41,13 +41,13 @@ function bgXfStart(hh, x, y) {
 }
 function bgXfMove(d, x, y, ev) {
   const bg = S.model.bg, m = s2w(x, y); d.moved = true;
-  if (d.hh.k === 'rot') { // xoay quanh tâm; Shift: bước 15°
+  if (d.hh.k === 'rot') { S.snap = null; // xoay quanh tâm; Shift: bước 15°
     let r = d.rot0 + (Math.atan2(m.y - d.y0, m.x - d.x0) - d.a0) * R2D; if (ev && ev.shiftKey) r = Math.round(r / 15) * 15;
     bg.rot = ((r % 360) + 540) % 360 - 180; return;
   }
   // kéo góc: giữ góc đối diện (Shift: giữ tâm), giữ tỉ lệ ảnh
   const centre = ev && ev.shiftKey, A = centre ? { x: d.x0, y: d.y0 } : d.anchor, D = { x: d.corner.x - A.x, y: d.corner.y - A.y }, L2 = D.x * D.x + D.y * D.y || 1;
-  const k = Math.max(0.02, ((m.x - A.x) * D.x + (m.y - A.y) * D.y) / L2);
+  const k = bgResizeSnap(A, D, Math.max(0.02, ((m.x - A.x) * D.x + (m.y - A.y) * D.y) / L2), ev && ev.altKey); // Alt: không bắt điểm
   bg.w = Math.max(2, d.w0 * k);
   if (centre) { bg.x = d.x0; bg.y = d.y0; } else { bg.x = A.x + D.x * k / 2; bg.y = A.y + D.y * k / 2; }
 }
@@ -60,4 +60,40 @@ function bgOp(op) {
   else if (op === 'fy') bg.fy = !bg.fy;
   else if (op === 'reset') { bg.rot = 0; bg.fx = false; bg.fy = false; }
   syncBgPanel(); changed();
+}
+// ===== Bắt góc ảnh nền khi kéo (2026-12-16) =====
+// đích: gốc tọa độ, khớp / gối / lỗ chốt (vị trí hiện tại, bỏ khớp khung ẩn của part), tâm tròn / cung phác thảo
+function bgSnapTargets() {
+  const out = [{ p: { x: 0, y: 0 }, label: T('bgs_origin') }];
+  for (const j of S.model.joints) {
+    if (j.hidden) continue; const p = S.pos[j.id] || j; if (!p) continue;
+    out.push({ p: { x: p.x, y: p.y }, label: T(j.fixed ? 'bgs_pivot' : movableHole(j.id) ? 'bgs_hole' : 'bgs_joint', { n: j.name || '' }) });
+  }
+  const sk = S.model.sketch; if (sk && S.opt.sketch !== false) {
+    const pm = SK.ptMap(sk); XF = skXform(true);
+    for (const e of sk.ents) { if ((e.type !== 'circle' && e.type !== 'arc') || !e.c) continue; const p = skP(e.c, pm); if (p) out.push({ p: { x: p.x, y: p.y }, label: T('sn_hole') }); }
+  }
+  return out;
+}
+const bgSnapTol = () => 12 / S.view.s; // 12 px màn hình
+// dời ảnh: thử 4 góc + tâm, lấy cặp (điểm ảnh, đích) gần nhất trong ngưỡng → dời đúng vào đích
+function bgMoveSnap(bg, raw, free) {
+  bg.x = raw.x; bg.y = raw.y; S.snap = null; if (free) return;
+  const H = bgHandles(bg), pts = H.corners.concat([{ x: bg.x, y: bg.y }]), tg = bgSnapTargets(); let best = null, bd = bgSnapTol();
+  for (const q of pts) for (const t of tg) { const d = Math.hypot(t.p.x - q.x, t.p.y - q.y); if (d < bd) { bd = d; best = { q, t }; } }
+  if (!best) return;
+  bg.x += best.t.p.x - best.q.x; bg.y += best.t.p.y - best.q.y;
+  S.snap = { t: 'bg', p: best.t.p, label: best.t.label };
+}
+// đổi kích thước (giữ tỉ lệ, góc chạy trên đường chéo từ điểm neo A): bắt khi đích nằm gần đường chéo và gần góc đang kéo
+function bgResizeSnap(A, D, k, free) {
+  S.snap = null; if (free) return k;
+  const L2 = D.x * D.x + D.y * D.y || 1, C = { x: A.x + D.x * k, y: A.y + D.y * k }, tol = bgSnapTol(); let best = null, bd = tol;
+  for (const t of bgSnapTargets()) {
+    const kt = ((t.p.x - A.x) * D.x + (t.p.y - A.y) * D.y) / L2; if (kt < 0.02) continue;
+    const Ct = { x: A.x + D.x * kt, y: A.y + D.y * kt }, off = Math.hypot(t.p.x - Ct.x, t.p.y - Ct.y), d = Math.hypot(t.p.x - C.x, t.p.y - C.y);
+    if (off < tol && d < bd) { bd = d; best = { kt, t }; }
+  }
+  if (!best) return k;
+  S.snap = { t: 'bg', p: best.t.p, label: best.t.label }; return best.kt;
 }

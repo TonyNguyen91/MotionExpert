@@ -115,7 +115,7 @@ function linMotorFormRows(j, num, select, info) {
   num(T('f_ratio'), mo.ratio ?? 1, '×', v => setRatio(mo.id, v), { step: 0.5 });
   const dist = (mo.max - mo.min) * (pb === 'rec' ? 2 : 1);
   info(T('f_cycle'), T(pb === 'single' ? 'mm_cycle1' : 'mm_cycle', { t: cyc.toFixed(2), v: (dist / cyc).toFixed(1), u: 'mm/s' }));
-  h += `<label class="toggle"><input type="checkbox" class="flmrev" ${mo.rev ? 'checked' : ''}><span>${T('f_mm_rev')}</span></label><p class="muted">${T(j.path ? 'f_lm_note_p' : 'f_lm_note_s')}</p>`;
+  h += `<label class="toggle"><input type="checkbox" class="flmrev" ${mo.rev ? 'checked' : ''}><span>${T('f_mm_rev')}</span></label><p class="muted note">${T(j.path ? 'f_lm_note_p' : 'f_lm_note_s')}</p>`;
   return h;
 }
 // điểm thế giới tại vị trí s dọc dẫn hướng của ràng buộc motor c (tư thế P)

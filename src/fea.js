@@ -501,14 +501,14 @@ function feaPill(t, x, y, col, left) {
 // form part: vật liệu, bề dày, lực thử, kết quả tại tư thế hiện tại
 function matFormRows(L, num, select) {
   select(T('f_mat'), [['', T('mat_none')], ...Object.keys(MATS).map(k => [k, `${k} · E ${MATS[k].E} MPa · σy ${MATS[k].sy} MPa`]), ['custom', T('mat_custom')]], (L.mat && L.mat.m) || '', v => setPartMat(L.id, 'm', v));
-  if (!L.mat) return `<p class="muted">${T('f_mat_note')}</p>`;
+  if (!L.mat) return `<p class="muted note">${T('f_mat_note')}</p>`;
   num(T('f_thick'), L.mat.t || 2, 'mm', v => setPartMat(L.id, 't', v), { step: 0.1, dec: 2 });
   if (L.mat.m === 'custom') { num(T('f_E'), L.mat.E || 2000, 'MPa', v => setPartMat(L.id, 'E', v), { step: 100, dec: 0 }); num(T('f_sy'), L.mat.sy || 40, 'MPa', v => setPartMat(L.id, 'sy', v), { step: 1, dec: 0 }); }
   num(T('f_ftest'), L.mat.F || 0, 'N', v => setPartMat(L.id, 'F', v), { step: 0.5, dec: 1 });
   select(T('f_feaview'), [['sig', T('fea_v_sig')], ['disp', T('fea_v_disp')], ['none', T('fea_v_none')]], feaView(L), v => setPartMat(L.id, 'view', v));
   select(T('f_feascale'), [1, 2, 5, 10, 20, 50].map(k => [String(k), k === 1 ? T('fea_k1') : '×' + k]), String(feaScale(L)), v => setPartMat(L.id, 'scale', +v));
-  const h = `<label class="toggle"><input type="checkbox" class="fmotinf" ${S.model.motorInf ? 'checked' : ''}><span>${T('f_motinf')}</span></label>${S.model.motorInf ? `<p class="muted">${T('f_motinf_note')}</p>` : ''}`;
-  return h + `<div class="fearesult" data-l="${L.id}">${feaResultHTML(L)}</div><p class="muted">${T('f_mat_note2')}</p>`;
+  const h = `<label class="toggle"><input type="checkbox" class="fmotinf" ${S.model.motorInf ? 'checked' : ''}><span>${T('f_motinf')}</span></label>${S.model.motorInf ? `<p class="muted note">${T('f_motinf_note')}</p>` : ''}`;
+  return h + `<div class="fearesult" data-l="${L.id}">${feaResultHTML(L)}</div><p class="muted note">${T('f_mat_note2')}</p>`;
 }
 // kết quả tại tư thế hiện tại (cập nhật trực tiếp theo tư thế: feaFormLive, gọi từ renderProps(liveOnly))
 function feaResultHTML(L) {

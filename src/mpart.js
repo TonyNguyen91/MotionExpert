@@ -319,7 +319,7 @@ function mountMPPanel(box) {
       <div class="alrow"><label>${T('mp_moveby')}</label><div class="alin">${num('mdx', 'ΔX', 0.5)}${num('mdy', 'ΔY', 0.5)}</div><button class="btn" data-mpgo="move">${T('mp_apply')}</button></div>
       <div class="alrow"><label>${T('mp_rotby')}</label><div class="alin">${num('mang', '°', 5)}</div><button class="btn" data-mpgo="rot">${T('mp_apply')}</button></div>
       <div class="alrow"><label>${T('mp_pattern')}</label><div class="alin"><button class="btn" data-mpgo="lpat">${T('t_mp_lpat')}</button><button class="btn" data-mpgo="cpat">${T('t_mp_cpat')}</button></div></div>
-    </div><p class="muted">${T('mp_note')}</p>`;
+    </div><p class="muted note">${T('mp_note')}</p>`;
   box.querySelectorAll('[data-mpv]').forEach(el => el.onchange = () => { const v = evalExpr(el.value); if (Number.isFinite(v)) S.topt[el.dataset.mpv] = v; });
   box.querySelectorAll('[data-mpal]').forEach(b => b.onclick = () => mpAlign(b.dataset.mpal));
   box.querySelectorAll('[data-mpgo]').forEach(b => b.onclick = () => { const k = b.dataset.mpgo; if (k === 'move') mpMoveBy(+S.topt.mdx || 0, +S.topt.mdy || 0); else if (k === 'rot') mpRotateBy(+S.topt.mang || 0); else setTool('mp_' + k); });

@@ -47,8 +47,15 @@ header .spacer { flex: 1; }
 /* vùng vẽ */
 .stage { grid-area: stage; position: relative; min-width: 0; min-height: 0; background: var(--sheet); overflow: hidden; }
 canvas#cv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
-.hint { position: absolute; left: 12px; top: 12px; max-width: calc(100% - 150px); background: var(--panel); border: 1px solid var(--line);
-  border-radius: 6px; padding: 6px 10px; font-size: 12.5px; color: var(--ink-2); pointer-events: none; }
+.hint { position: absolute; left: 12px; top: 12px; max-width: min(560px, calc(100% - 200px)); background: color-mix(in srgb, var(--panel) 88%, transparent);
+  border: 1px solid var(--line); border-radius: 5px; padding: 3px 9px; font-size: 11.5px; line-height: 1.5; color: var(--ink-2); pointer-events: none;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+.hint[hidden] { display: none; }
+.hint.full { white-space: normal; max-width: calc(100% - 200px); font-size: 12.5px; padding: 6px 10px; }
+/* chú thích giải thích: ẩn mặc định, bật bằng nút ? */
+body:not(.help) .note, body:not(.help) .dtip, body:not(.help) .emptyrow { display: none !important; }
+.viewbtns .helpbtn { font-weight: 700; color: var(--ink-2); margin-right: 6px; }
+.viewbtns .helpbtn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .hint b { color: var(--ink); font-weight: 600; }
 .viewbtns { position: absolute; right: 12px; top: 12px; display: flex; gap: 4px; }
 .viewbtns button { width: 32px; height: 32px; border: 1px solid var(--line); background: var(--panel); border-radius: 6px; font-weight: 600; display: grid; place-items: center; }
@@ -173,7 +180,7 @@ input[readonly] { color: var(--ink-2); background: var(--hover); cursor: not-all
 .btn:hover { background: var(--hover); }
 .btn.danger { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 40%, var(--line)); }
 .muted { color: var(--ink-2); font-size: 12.5px; line-height: 1.5; margin: 0; }
-.kv { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; font-size: 12.5px; margin: 0; }
+.kv { display: grid; grid-template-columns: minmax(0, 52%) minmax(0, 1fr); gap: 4px 10px; font-size: 12.5px; margin: 0; }
 .kv dt { color: var(--ink-2); } .kv dd { margin: 0; font-family: var(--f-mono); font-variant-numeric: tabular-nums; text-align: right; }
 .kv dd.warn { color: var(--warn); } .kv dd.ok { color: var(--ok); } .kv dd.bad { color: var(--bad); } .kv dd.bad a { color: inherit; }
 .toggle { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
