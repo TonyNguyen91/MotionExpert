@@ -576,7 +576,7 @@ function loadModel(m, view, resetHistory = false) {
 }
 
 // ===== File dự án .xcc =====
-const XCC_FORMAT = 'XCC', XCC_VERSION = 5, APP_VERSION = '2.0.0'; // APP_VERSION: phiên bản app (hiện trên thanh tiêu đề, ghi vào .xcc)
+const XCC_FORMAT = 'XCC', XCC_VERSION = 5, APP_VERSION = '2.1.0'; // APP_VERSION: phiên bản app (hiện trên thanh tiêu đề, ghi vào .xcc)
 { const v = document.getElementById('appVer'); if (v) v.textContent = 'v' + APP_VERSION; }
 let dirty = false;
 function markDirty() { dirty = true; document.getElementById('dirty').hidden = false; }
@@ -656,9 +656,6 @@ document.getElementById('clearAll').onclick = e => {
   if (Date.now() - clearArmed < 2500) { const bg = S.model.bg; S.model = emptyModel(); S.model.bg = bg; S.sel = null; closePopover(); rebuild(); toast(T('toast_cleared')); clearArmed = 0; e.target.textContent = T('clear'); }
   else { clearArmed = Date.now(); e.target.textContent = T('confirm_clear'); setTimeout(() => e.target.textContent = T('clear'), 2500); }
 };
-document.getElementById('lockPivots').onclick = () => { S.model.joints.forEach(j => { if (j.fixed) lk(j).pos = 1; }); changed(); toast(T('toast_lockp')); };
-document.getElementById('lockDims').onclick = () => { S.model.links.forEach(L => { if (L.kind !== 'cyl') lk(L).len = 1; }); changed(); toast(T('toast_lockd')); };
-document.getElementById('unlockAll').onclick = () => { S.model.joints.forEach(j => j.lock = {}); S.model.links.forEach(L => L.lock = {}); changed(); toast(T('toast_unlock')); };
 ['Dims', 'Trace', 'Snap', 'Infer', 'Sketch', 'Glyph'].forEach(k => document.getElementById('opt' + k).onchange = e => { S.opt[k.toLowerCase()] = e.target.checked; draw(); });
 document.getElementById('optPhys').onchange = e => togglePhys(e.target.checked);
 document.getElementById('optMu').onchange = e => setMu(+e.target.value);

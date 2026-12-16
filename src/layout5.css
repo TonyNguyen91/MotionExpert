@@ -553,3 +553,53 @@ input[readonly] { background: color-mix(in srgb, var(--field) 60%, var(--card));
 .toast { background: var(--card); color: var(--ink); border: 1px solid var(--accent); }
 :root[data-theme="light"] .toast { background: var(--ink); color: var(--panel); }
 :root[data-theme="light"] .dgroup, :root[data-theme="light"] .ctxmenu, :root[data-theme="light"] .popover { box-shadow: 0 6px 20px rgba(10, 20, 30, .14); }
+
+/* ===== v2.1 — ribbon icon + tên kiểu MeshExpert: 3 hàng mỗi nhóm, icon hai màu theo nhóm ===== */
+.toolbar { align-items: stretch; padding-block: 3px 1px; }
+.toolbar .tgroup { flex: none; }
+.tgroup .tg-row { grid-template-rows: repeat(3, auto); gap: 0 2px; }
+.tool.ic { width: auto; min-width: 0; height: 23px; padding: 0 6px 0 4px; flex-direction: row; justify-content: flex-start; gap: 5px; border-radius: 3px; }
+.tool.ic svg { width: 16px; height: 16px; flex: none; color: var(--ic, var(--ic-blue)); }
+.tool .tl { font-size: 12px; line-height: 1; color: var(--ink); white-space: nowrap; }
+.tool:hover .tl { color: var(--accent); }
+.tool[aria-pressed="true"] .tl { color: var(--accent); }
+/* phần chấm / điểm nhấn của icon lấy màu phụ */
+.tool svg [fill="currentColor"]:not([fill-opacity]), .xbtn svg [fill="currentColor"]:not([fill-opacity]), .abtn svg [fill="currentColor"]:not([fill-opacity]) { fill: var(--ic2, var(--ic-org)); stroke: var(--ic2, var(--ic-org)); }
+.tool svg [fill-opacity], .xbtn svg [fill-opacity], .abtn svg [fill-opacity] { fill-opacity: .35; }
+.tgroup[data-g="g_mech"] { --ic: var(--ic-blue); --ic2: var(--ic-org); }
+.tgroup[data-g="g_sketch"] { --ic: var(--ic-yel); --ic2: var(--ic-pink); }
+.tgroup[data-g="g_cons"] { --ic: var(--ic-blue); --ic2: var(--ic-org); }
+.tgroup[data-g="g_modify"] { --ic: var(--ic-blue); --ic2: var(--ic-yel); }
+.tgroup[data-g="g_mate"] { --ic: var(--ic-org); --ic2: var(--ic-blue); }
+.tgroup[data-g="g_mp"] { --ic: var(--ic-vio); --ic2: var(--ic-org); }
+.tgroup[data-g="g_measure"] { --ic: var(--ic-ink); --ic2: var(--ic-org); }
+.tgroup[data-g="g_ref"] { --ic: var(--ic-teal); --ic2: var(--ic-org); }
+/* nút Chọn lớn (icon trên, tên dưới) như nút Sketch của MeshExpert */
+.tg-row.big { display: flex; }
+.tg-row.big .tool.ic { height: 100%; min-height: 62px; flex-direction: column; justify-content: center; gap: 4px; padding: 4px 10px; }
+.tg-row.big .tool.ic svg { width: 26px; height: 26px; color: var(--ic-org); }
+/* nhóm thu gọn khi thiếu chỗ: chỉ icon */
+.tgroup.fold .tool .tl { display: none; }
+.tgroup.fold .tool.ic { padding: 0 4px; }
+
+/* thẻ Export đầu bảng trái */
+.sec.xcard { padding: 8px 10px 10px; gap: 6px; }
+.sec.xcard h2 { color: var(--ink-2); font-size: 10.5px; font-weight: 600; letter-spacing: .06em; }
+.xgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 8px; }
+.xbtn, .abtn { display: flex; align-items: center; gap: 7px; border: 1px solid transparent; background: transparent; border-radius: 3px; padding: 3px 6px; font-size: 12.5px; color: var(--ink); text-align: left; white-space: nowrap; }
+.xbtn svg { width: 16px; height: 16px; flex: none; }
+.xbtn:hover, .abtn:hover { background: var(--hover); color: var(--accent); }
+.xbtn .ib, .abtn .ib { color: var(--ic-blue); stroke: var(--ic-blue); }
+.xbtn .io, .abtn .io { stroke: var(--ic-org); }
+.xbtn svg .ib[d$="z"], .xbtn svg rect.ib { fill: color-mix(in srgb, var(--ic-blue) 25%, transparent); }
+.xbtn svg path.io[d$="z"] { fill: var(--ic-org); }
+
+/* thanh hành động mô phỏng (đầu thanh tùy chọn) */
+.optbar .actbar { gap: 4px; padding-right: 10px; }
+.abtn { height: 24px; padding: 0 8px 0 6px; border: 1px solid var(--line); background: var(--panel); font-size: 12px; }
+.abtn svg { width: 15px; height: 15px; flex: none; color: var(--ic-blue); }
+.abtn[data-act="nojam"] svg, .abtn[data-act="delete"] svg { color: var(--ic-org); }
+.abtn[aria-pressed="true"], .abtn[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+@media (max-width: 1300px) { .abtn .tl { display: none; } .abtn { padding: 0 5px; } }
+.brand span.ver { display: inline; }
+.xbtn { font-size: 12px; padding: 3px 4px; gap: 6px; }

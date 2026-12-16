@@ -2,6 +2,12 @@
 
 Đánh số x.y.z: z = sửa lỗi / tinh chỉnh nhỏ, y = thêm / sửa tính năng, x = đổi kiến trúc / dữ liệu không tương thích.
 
+## [2.1.0] — 2026-12-16
+- Ribbon kiểu MeshExpert: mỗi công cụ có icon màu + tên bên cạnh, 3 hàng mỗi nhóm, màu icon theo nhóm (cơ cấu xanh, phác thảo vàng, mate cam, Moving Part tím…); nút Chọn lớn. Màn hình hẹp: nhóm tự thu về chỉ icon (ràng buộc → chỉnh sửa → mate → phác thảo…), tên đầy đủ khi rê chuột.
+- Nhóm Tệp chuyển thành thẻ **Xuất / Export** đầu bảng trái: Cơ cấu mẫu, DXF (Onshape), Ảnh / Video / GIF, STEP (3D) — icon + tên, 2 cột.
+- Vị trí đã lưu, Bỏ qua kẹt, Đặt lại, Xóa chuyển xuống đầu thanh tùy chọn dưới ribbon (icon + tên).
+- Bỏ mục Ràng buộc (Khóa mọi gối / Khóa mọi khâu / Mở khóa tất cả) ở bảng trái.
+
 ## [2.0.0] — 2026-12-16
 - Làm lại giao diện theo DNA của MeshExpert: giao diện tối than chì mặc định, màu nhấn cam (bản vẽ, lưới, dock đổi theo).
 - Thanh tiêu đề: chữ MotionExpert cam + số phiên bản, tab Trang chủ, nút dự án có biểu tượng (màn hình hẹp chỉ còn biểu tượng, tên hiện khi rê chuột), nút đổi giao diện sáng / tối (chỉ trong phiên).

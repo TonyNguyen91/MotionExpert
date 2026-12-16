@@ -39,6 +39,7 @@ App đầy đủ: khâu/tấm/xi lanh/rãnh/motor, phác thảo kiểu Onshape, 
 - `tests/physics/REPORT.md`: mới kiểm chứng four-bar; chưa kiểm slider-crank, 6 khâu, va chạm, tự hãm, round-trip `.xcc`.
 
 ## Nhật ký thay đổi
+- 2026-12-16 — v2.1.0: ribbon icon màu + tên (3 hàng/nhóm, tự thu về icon khi hẹp — fitRibbon), nút Chọn lớn; nhóm Tệp → thẻ Xuất đầu bảng trái; Vị trí đã lưu / Bỏ qua kẹt / Đặt lại / Xóa → đầu thanh tùy chọn; bỏ mục Ràng buộc (khóa gối/khâu) ở bảng trái.
 - 2026-12-16 — v2.0.0: làm lại giao diện theo DNA MeshExpert (tối than chì mặc định, nhấn cam #f28c28, tab Trang chủ, nút dự án có biểu tượng, ribbon nhãn nhóm ở dưới, thanh tùy chọn nút viền cam, bảng trái/phải dạng thẻ tiêu đề cam). Nút mặt trời/trăng đổi sang giao diện sáng (data-theme="light", chỉ trong phiên).
 - 2026-12-16 — v1.2.0: đổi tên app thành MotionExpert; bắt đầu đánh số x.y.z (VERSION, CHANGELOG.md, tag git). Cây Thành phần phân cấp Dự án → Khâu / CP → khớp, rãnh, phác thảo, mate → ràng buộc phác thảo. Lưu đè file đang mở (Ctrl+S), Shift = lưu file mới; nút Dự án mới; Import dự án khác vào dự án đang mở (nút dự án riêng, gộp / xóa phần import).
 - 2026-12-16 — Mục Hiển thị chuyển thành thanh icon ngang ngay dưới ribbon (bật/tắt bằng icon, tên hiện khi rê chuột; nhóm: hiển thị · bắt điểm · va chạm/vật lý · vạch thanh θ · hệ số μ, μr, e). Không cho quét chuột bôi đen chữ giao diện (ô nhập vẫn chọn được).

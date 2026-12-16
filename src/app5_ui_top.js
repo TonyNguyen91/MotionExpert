@@ -2,10 +2,10 @@
 const I = (d, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"${extra}>${d}</svg>`;
 const TOOLBAR = [
   { g: 'g_file', tools: [
-    { act: 'examples', i: '<rect x="3" y="4" width="8" height="7" rx="1"/><rect x="13" y="4" width="8" height="7" rx="1"/><rect x="3" y="13" width="8" height="7" rx="1"/><path d="M14 16.5l3 3 3-3"/>' },
-    { act: 'dxf', i: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M12 10v7M9 14l3 3 3-3"/>' },
-    { act: 'media', i: '<rect x="3" y="5" width="13" height="14" rx="2"/><path d="M16 10l5-3v10l-5-3z"/><path d="M8 9.5v5l4-2.5z"/>' },
-    { act: 'step', i: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>' },
+    { act: 'examples', i: '<rect class="ib" x="3" y="3" width="8" height="8" rx="1.5"/><rect class="ib" x="13" y="3" width="8" height="8" rx="1.5"/><rect class="ib" x="3" y="13" width="8" height="8" rx="1.5"/><path class="io" d="M17 13.5v7M14 17.5l3 3 3-3"/>' },
+    { act: 'dxf', i: '<path class="io" d="M12 3v11M7.5 9.5L12 14l4.5-4.5"/><path class="ib" d="M3.5 15v5h17v-5"/>' },
+    { act: 'media', i: '<rect class="ib" x="2.5" y="5" width="14" height="14" rx="2"/><path class="ib" d="M16.5 10l5-3v10l-5-3z"/><path class="io" d="M7.5 9v6l5-3z"/>' },
+    { act: 'step', i: '<path class="ib" d="M12 2.5l8.5 4.7v9.6L12 21.5l-8.5-4.7V7.2z"/><path class="io" d="M3.5 7.2L12 12l8.5-4.8M12 12v9.5"/>' },
   ] },
   { g: 'g_edit', tools: [{ id: 'select', i: '<path d="M6 3l11 8.5-5 1.1 2.3 5.6-2.2.9-2.3-5.8L6 17z"/>' }] },
   { g: 'g_mech', tools: [
@@ -97,27 +97,43 @@ function bodyDragMove(d, w) {
   S.pos = d.free ? { ...d.start, ...tg } : dragSolveMulti(tg, d.start);
 }
 function toolTitle(t) { const key = t.id ? 't_' + t.id.replace(/^cn_/, 'c_').replace(/^sk_/, 's').replace(/^ed_/, 'e_') : 't_' + t.act; return T(key) + (t.k ? ` (${t.k})` : ''); }
+// nhãn ngắn hiện cạnh icon trên ribbon / thẻ Export / thanh hành động (tên đầy đủ + phím tắt ở title)
+const shortLbl = t => { const k = 'ts_' + (t.id || t.act), v = T(k); return v === k ? toolTitle(t).replace(/ \(.*$/, '') : v; };
+function toolBtn(t, cls = 'tool ic') {
+  const title = esc(toolTitle(t)), lb = `<span class="tl">${esc(shortLbl(t))}</span>`;
+  return t.id ? `<button class="${cls}" data-tool="${t.id}" aria-pressed="${S.tool === t.id}" title="${title}" aria-label="${title}">${I(t.i)}${lb}</button>`
+    : `<button class="${cls}" data-act="${t.act}" ${t.act === 'cs' ? `aria-pressed="${S.csMode}"` : t.act === 'nojam' ? `aria-pressed="${!!S.ignoreJam}"` : ''} title="${title}" aria-label="${title}">${I(t.i)}${lb}</button>`;
+}
 function renderToolbar() {
   const bar = document.getElementById('toolbar');
-  bar.innerHTML = TOOLBAR.map(g => `<div class="tgroup"><span class="tg-label">${g.g ? T(g.g) : '&nbsp;'}</span><div class="tg-row">${g.tools.map(t => {
-    const title = esc(toolTitle(t));
-    return t.id ? `<button class="tool ic" data-tool="${t.id}" aria-pressed="${S.tool === t.id}" title="${title}" aria-label="${title}">${I(t.i)}</button>`
-      : `<button class="tool ic" data-act="${t.act}" ${t.act === 'cs' ? `aria-pressed="${S.csMode}"` : ''} title="${title}" aria-label="${title}">${I(t.i)}</button>`;
-  }).join('')}</div></div>`).join('');
+  // ribbon: các nhóm công cụ, nhãn nhóm ở dưới; nhóm Tệp → thẻ Export bảng trái, nhóm hành động → thanh tùy chọn
+  bar.innerHTML = TOOLBAR.filter(g => g.g && g.g !== 'g_file').map(g => `<div class="tgroup" data-g="${g.g}"><span class="tg-label">${T(g.g)}</span><div class="tg-row${g.g === 'g_edit' ? ' big' : ''}">${g.tools.map(t => toolBtn(t)).join('')}</div></div>`).join('');
+  document.getElementById('exportGrid').innerHTML = TOOLBAR.find(g => g.g === 'g_file').tools.map(t => toolBtn(t, 'xbtn')).join('');
+  document.getElementById('actbar').innerHTML = TOOLBAR.find(g => !g.g).tools.map(t => toolBtn(t, 'abtn')).join('');
+  const q = s => document.querySelector(s);
   bar.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => pickTool(b.dataset.tool));
-  bar.querySelector('[data-act=delete]').onclick = deleteSel;
-  bar.querySelector('[data-act=reset]').onclick = resetPose;
-  bar.querySelector('[data-act=examples]').onclick = ev => toggleExamples(ev.currentTarget);
-  bar.querySelector('[data-act=dxf]').onclick = exportDXF;
-  bar.querySelector('[data-act=synth]').onclick = () => { SY.open = !SY.open; if (!SY.open && S.tool.startsWith('syn')) setTool('select'); renderSynth(); draw(); };
-  bar.querySelector('[data-act=media]').onclick = () => openExportDialog('media');
-  bar.querySelector('[data-act=step]').onclick = () => openExportDialog('step');
-  bar.querySelector('[data-act=bg]').onclick = () => document.getElementById('bgFile').click();
-  bar.querySelector('[data-act=cs]').onclick = () => {
+  q('[data-act=delete]').onclick = deleteSel;
+  q('[data-act=reset]').onclick = resetPose;
+  q('[data-act=examples]').onclick = ev => toggleExamples(ev.currentTarget);
+  q('[data-act=dxf]').onclick = exportDXF;
+  q('[data-act=synth]').onclick = () => { SY.open = !SY.open; if (!SY.open && S.tool.startsWith('syn')) setTool('select'); renderSynth(); draw(); };
+  q('[data-act=media]').onclick = () => openExportDialog('media');
+  q('[data-act=step]').onclick = () => openExportDialog('step');
+  q('[data-act=bg]').onclick = () => document.getElementById('bgFile').click();
+  q('[data-act=cs]').onclick = () => {
     const ids = S.msel.filter(p => p.k === 'e').map(p => p.id); if (ids.length) { toggleCs(ids); return; }
-    S.csMode = !S.csMode; bar.querySelector('[data-act=cs]').setAttribute('aria-pressed', S.csMode);
+    S.csMode = !S.csMode; q('[data-act=cs]').setAttribute('aria-pressed', S.csMode);
   };
+  fitRibbon();
 }
+// ribbon quá rộng → lần lượt thu nhóm về chỉ icon (thứ tự: ràng buộc, chỉnh sửa, mate, phác thảo, MP, cơ cấu)
+const RIB_FOLD = ['g_cons', 'g_modify', 'g_mate', 'g_sketch', 'g_mp', 'g_mech', 'g_ref', 'g_measure'];
+function fitRibbon() {
+  const bar = document.getElementById('toolbar'); if (!bar || !bar.clientWidth) return;
+  bar.querySelectorAll('.tgroup.fold').forEach(g => g.classList.remove('fold'));
+  for (const id of RIB_FOLD) { if (bar.scrollWidth <= bar.clientWidth + 1) break; bar.querySelector(`.tgroup[data-g="${id}"]`)?.classList.add('fold'); }
+}
+window.addEventListener('resize', fitRibbon);
 function pickTool(t) {
   if ((t === 'ph_grav' || t === 'ph_spr') && selectedParts().length) { togglePartPhys(selectedParts(), t === 'ph_grav' ? 'grav' : 'spr'); setTool('select'); return; }
   if (t === 'mk_part' && togglePartSel()) { setTool('select'); return; } // K: CP ⇄ part theo lựa chọn hiện tại

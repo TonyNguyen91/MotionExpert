@@ -178,6 +178,7 @@
   --l1: #6aa8d6; --l2: #6cc4a2; --l3: #b896d4; --l4: #d9a84a; --l5: #e07a8d; --l6: #7fb4c3;
   --ok: #5cc287; --warn: #e4a647; --bad: #ef6b6b;
   --panel: #1e2128; --card: #22262e; --field: #15181d; --hover: #2c313a; --trace: #f28c28; color-scheme: dark;
+  --ic-blue: #4ea1ff; --ic-org: #f5a03a; --ic-yel: #f2cd5c; --ic-pink: #ff7eb6; --ic-teal: #4cc9b0; --ic-vio: #b49cff; --ic-ink: #e6e9ee;
   --f-display: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
   --f-body: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
   --f-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
@@ -188,7 +189,8 @@
   --accent: #e2711f; --accent-ink: #ffffff;
   --l1: #2f6f9f; --l2: #3c8a6e; --l3: #8a5aa8; --l4: #b07d1c; --l5: #b3485d; --l6: #4a7d8c;
   --ok: #2e8a55; --warn: #c27b12; --bad: #c23b3b;
-  --panel: #f6f7f9; --card: #ffffff; --field: #f8f9fa; --hover: #e4e9ed; --trace: #e2711f; color-scheme: light; }
+  --panel: #f6f7f9; --card: #ffffff; --field: #f8f9fa; --hover: #e4e9ed; --trace: #e2711f; color-scheme: light;
+  --ic-blue: #1f6fd1; --ic-org: #d9741a; --ic-yel: #b8860b; --ic-pink: #c8407e; --ic-teal: #1d8f7a; --ic-vio: #6d4fc4; --ic-ink: #33424d; }
 
 /* v0.4 layout: thanh công cụ ngang trên cùng · bảng thông số trái · vùng vẽ giữa (dock motor nổi) · danh sách thành phần dọc sát lề phải */
 :root { --dock: #22262e; --dock-line: #363c47; --sketch: #b9c6cf; --sk-free: #6ea8ff; --bg-sel: rgba(242, 140, 40, .14); }
@@ -745,11 +747,61 @@ input[readonly] { background: color-mix(in srgb, var(--field) 60%, var(--card));
 :root[data-theme="light"] .toast { background: var(--ink); color: var(--panel); }
 :root[data-theme="light"] .dgroup, :root[data-theme="light"] .ctxmenu, :root[data-theme="light"] .popover { box-shadow: 0 6px 20px rgba(10, 20, 30, .14); }
 
+/* ===== v2.1 — ribbon icon + tên kiểu MeshExpert: 3 hàng mỗi nhóm, icon hai màu theo nhóm ===== */
+.toolbar { align-items: stretch; padding-block: 3px 1px; }
+.toolbar .tgroup { flex: none; }
+.tgroup .tg-row { grid-template-rows: repeat(3, auto); gap: 0 2px; }
+.tool.ic { width: auto; min-width: 0; height: 23px; padding: 0 6px 0 4px; flex-direction: row; justify-content: flex-start; gap: 5px; border-radius: 3px; }
+.tool.ic svg { width: 16px; height: 16px; flex: none; color: var(--ic, var(--ic-blue)); }
+.tool .tl { font-size: 12px; line-height: 1; color: var(--ink); white-space: nowrap; }
+.tool:hover .tl { color: var(--accent); }
+.tool[aria-pressed="true"] .tl { color: var(--accent); }
+/* phần chấm / điểm nhấn của icon lấy màu phụ */
+.tool svg [fill="currentColor"]:not([fill-opacity]), .xbtn svg [fill="currentColor"]:not([fill-opacity]), .abtn svg [fill="currentColor"]:not([fill-opacity]) { fill: var(--ic2, var(--ic-org)); stroke: var(--ic2, var(--ic-org)); }
+.tool svg [fill-opacity], .xbtn svg [fill-opacity], .abtn svg [fill-opacity] { fill-opacity: .35; }
+.tgroup[data-g="g_mech"] { --ic: var(--ic-blue); --ic2: var(--ic-org); }
+.tgroup[data-g="g_sketch"] { --ic: var(--ic-yel); --ic2: var(--ic-pink); }
+.tgroup[data-g="g_cons"] { --ic: var(--ic-blue); --ic2: var(--ic-org); }
+.tgroup[data-g="g_modify"] { --ic: var(--ic-blue); --ic2: var(--ic-yel); }
+.tgroup[data-g="g_mate"] { --ic: var(--ic-org); --ic2: var(--ic-blue); }
+.tgroup[data-g="g_mp"] { --ic: var(--ic-vio); --ic2: var(--ic-org); }
+.tgroup[data-g="g_measure"] { --ic: var(--ic-ink); --ic2: var(--ic-org); }
+.tgroup[data-g="g_ref"] { --ic: var(--ic-teal); --ic2: var(--ic-org); }
+/* nút Chọn lớn (icon trên, tên dưới) như nút Sketch của MeshExpert */
+.tg-row.big { display: flex; }
+.tg-row.big .tool.ic { height: 100%; min-height: 62px; flex-direction: column; justify-content: center; gap: 4px; padding: 4px 10px; }
+.tg-row.big .tool.ic svg { width: 26px; height: 26px; color: var(--ic-org); }
+/* nhóm thu gọn khi thiếu chỗ: chỉ icon */
+.tgroup.fold .tool .tl { display: none; }
+.tgroup.fold .tool.ic { padding: 0 4px; }
+
+/* thẻ Export đầu bảng trái */
+.sec.xcard { padding: 8px 10px 10px; gap: 6px; }
+.sec.xcard h2 { color: var(--ink-2); font-size: 10.5px; font-weight: 600; letter-spacing: .06em; }
+.xgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 8px; }
+.xbtn, .abtn { display: flex; align-items: center; gap: 7px; border: 1px solid transparent; background: transparent; border-radius: 3px; padding: 3px 6px; font-size: 12.5px; color: var(--ink); text-align: left; white-space: nowrap; }
+.xbtn svg { width: 16px; height: 16px; flex: none; }
+.xbtn:hover, .abtn:hover { background: var(--hover); color: var(--accent); }
+.xbtn .ib, .abtn .ib { color: var(--ic-blue); stroke: var(--ic-blue); }
+.xbtn .io, .abtn .io { stroke: var(--ic-org); }
+.xbtn svg .ib[d$="z"], .xbtn svg rect.ib { fill: color-mix(in srgb, var(--ic-blue) 25%, transparent); }
+.xbtn svg path.io[d$="z"] { fill: var(--ic-org); }
+
+/* thanh hành động mô phỏng (đầu thanh tùy chọn) */
+.optbar .actbar { gap: 4px; padding-right: 10px; }
+.abtn { height: 24px; padding: 0 8px 0 6px; border: 1px solid var(--line); background: var(--panel); font-size: 12px; }
+.abtn svg { width: 15px; height: 15px; flex: none; color: var(--ic-blue); }
+.abtn[data-act="nojam"] svg, .abtn[data-act="delete"] svg { color: var(--ic-org); }
+.abtn[aria-pressed="true"], .abtn[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+@media (max-width: 1300px) { .abtn .tl { display: none; } .abtn { padding: 0 5px; } }
+.brand span.ver { display: inline; }
+.xbtn { font-size: 12px; padding: 3px 4px; gap: 6px; }
+
 </style>
 
 <div class="app">
   <header>
-    <div class="brand"><h1 data-i="title">MotionExpert</h1><span class="ver" id="appVer">v2.0.0</span></div>
+    <div class="brand"><h1 data-i="title">MotionExpert</h1><span class="ver" id="appVer">v2.1.0</span></div>
     <div class="htabs" role="tablist"><span class="htab" role="tab" aria-selected="true" data-i="home_tab">Home</span></div>
     <div class="spacer"></div>
     <div class="projbar" role="group" aria-label="Dự án">
@@ -766,10 +818,11 @@ input[readonly] { background: color-mix(in srgb, var(--field) 60%, var(--card));
   </header>
 
   <nav class="toolbar" id="toolbar" aria-label="Tools"></nav>
-  <nav class="optbar" id="optbar" aria-label="Display options"><div class="ogroup"><label class="obtn" data-ti="opt_dims"><input type="checkbox" id="optDims" checked><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v10M21 7v10M3 12h18M6.5 9.5L3 12l3.5 2.5M17.5 9.5L21 12l-3.5 2.5"/></svg></label><label class="obtn" data-ti="opt_trace"><input type="checkbox" id="optTrace" checked><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18c2.5-7 6-10 9-6s6 3 9-5" stroke-dasharray="2.2 2.4"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/></svg></label><label class="obtn" data-ti="opt_sketch"><input type="checkbox" id="optSketch" checked><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.2-4.2L16 5l3 3L8.2 18.8z"/><path d="M14 7l3 3"/></svg></label><label class="obtn" data-ti="opt_glyph"><input type="checkbox" id="optGlyph" checked><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M10 20V5"/><path d="M10 15h5v5"/></svg></label><label class="obtn" data-ti="opt_ic"><input type="checkbox" id="optIc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7.5"/><path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg></label></div><div class="ogroup"><label class="obtn" data-ti="opt_snap"><input type="checkbox" id="optSnap" checked><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4zM4 12h16M12 4v16" stroke-width="1.2"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/></svg></label><label class="obtn" data-ti="opt_infer"><input type="checkbox" id="optInfer" checked><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.3"/><circle cx="18" cy="18" r="2.3"/><path d="M6 8.5V18h9.5" stroke-dasharray="2 2.2"/></svg></label></div><div class="ogroup"><label class="obtn" data-ti="opt_coll"><input type="checkbox" id="optColl" checked><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="10" height="10" rx="1.5"/><rect x="11" y="4" width="10" height="10" rx="1.5"/><path d="M11 8h2v6h-2z" fill="currentColor" stroke="none"/></svg></label><label class="obtn" data-ti="opt_collstop"><input type="checkbox" id="optCollstop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="8" width="8" height="8" rx="1.3"/><circle cx="16.5" cy="12" r="5"/><path d="M15 10v4M18 10v4"/></svg></label><label class="obtn" data-ti="opt_phys"><input type="checkbox" id="optPhys" checked><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="13" y="6" width="8" height="12" rx="1.3"/><path d="M2.5 12h8M7.5 8.5L11 12l-3.5 3.5"/></svg></label><label class="obtn" data-ti="opt_ctinfo"><input type="checkbox" id="optCtinfo" checked><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V7M8.5 10.5L12 7l3.5 3.5"/><path d="M12 20L6 4M12 20l6-16" stroke-dasharray="1.8 2.2"/><path d="M4 20h16"/></svg></label><label class="obtn" data-ti="opt_dynmotor"><input type="checkbox" id="optDynMotor" checked><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="15" r="5"/><path d="M7 3v6M11 2.5v5M3.5 6v4"/></svg></label></div><div class="ogroup"><label class="obtn" data-ti="opt_mklim"><input type="checkbox" id="optMkLim" checked><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15h18" /><path d="M8 9v11M16 9v11" style="color:var(--ok)"/></svg></label><label class="obtn" data-ti="opt_mkdead"><input type="checkbox" id="optMkDead" checked><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15h18"/><path d="M12 9v11" style="color:var(--accent)"/><circle cx="12" cy="9" r="2"/></svg></label></div><div class="ogroup"><label class="onum" data-ti="opt_mu"><span>μ</span><input type="number" id="optMu" min="0" max="1" step="0.05" value="0.2"></label><label class="onum" data-ti="opt_mug"><span>μr</span><input type="number" id="optMuG" min="0" max="1" step="0.05" value="0.2"></label><label class="onum" data-ti="opt_cor"><span>e</span><input type="number" id="optCor" min="0" max="1" step="0.05" value="0.3"></label></div></nav>
+  <nav class="optbar" id="optbar" aria-label="Display options"><div class="ogroup actbar" id="actbar"></div><div class="ogroup"><label class="obtn" data-ti="opt_dims"><input type="checkbox" id="optDims" checked><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v10M21 7v10M3 12h18M6.5 9.5L3 12l3.5 2.5M17.5 9.5L21 12l-3.5 2.5"/></svg></label><label class="obtn" data-ti="opt_trace"><input type="checkbox" id="optTrace" checked><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18c2.5-7 6-10 9-6s6 3 9-5" stroke-dasharray="2.2 2.4"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/></svg></label><label class="obtn" data-ti="opt_sketch"><input type="checkbox" id="optSketch" checked><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.2-4.2L16 5l3 3L8.2 18.8z"/><path d="M14 7l3 3"/></svg></label><label class="obtn" data-ti="opt_glyph"><input type="checkbox" id="optGlyph" checked><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M10 20V5"/><path d="M10 15h5v5"/></svg></label><label class="obtn" data-ti="opt_ic"><input type="checkbox" id="optIc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7.5"/><path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg></label></div><div class="ogroup"><label class="obtn" data-ti="opt_snap"><input type="checkbox" id="optSnap" checked><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4zM4 12h16M12 4v16" stroke-width="1.2"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/></svg></label><label class="obtn" data-ti="opt_infer"><input type="checkbox" id="optInfer" checked><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.3"/><circle cx="18" cy="18" r="2.3"/><path d="M6 8.5V18h9.5" stroke-dasharray="2 2.2"/></svg></label></div><div class="ogroup"><label class="obtn" data-ti="opt_coll"><input type="checkbox" id="optColl" checked><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="10" height="10" rx="1.5"/><rect x="11" y="4" width="10" height="10" rx="1.5"/><path d="M11 8h2v6h-2z" fill="currentColor" stroke="none"/></svg></label><label class="obtn" data-ti="opt_collstop"><input type="checkbox" id="optCollstop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="8" width="8" height="8" rx="1.3"/><circle cx="16.5" cy="12" r="5"/><path d="M15 10v4M18 10v4"/></svg></label><label class="obtn" data-ti="opt_phys"><input type="checkbox" id="optPhys" checked><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="13" y="6" width="8" height="12" rx="1.3"/><path d="M2.5 12h8M7.5 8.5L11 12l-3.5 3.5"/></svg></label><label class="obtn" data-ti="opt_ctinfo"><input type="checkbox" id="optCtinfo" checked><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V7M8.5 10.5L12 7l3.5 3.5"/><path d="M12 20L6 4M12 20l6-16" stroke-dasharray="1.8 2.2"/><path d="M4 20h16"/></svg></label><label class="obtn" data-ti="opt_dynmotor"><input type="checkbox" id="optDynMotor" checked><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="15" r="5"/><path d="M7 3v6M11 2.5v5M3.5 6v4"/></svg></label></div><div class="ogroup"><label class="obtn" data-ti="opt_mklim"><input type="checkbox" id="optMkLim" checked><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15h18" /><path d="M8 9v11M16 9v11" style="color:var(--ok)"/></svg></label><label class="obtn" data-ti="opt_mkdead"><input type="checkbox" id="optMkDead" checked><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15h18"/><path d="M12 9v11" style="color:var(--accent)"/><circle cx="12" cy="9" r="2"/></svg></label></div><div class="ogroup"><label class="onum" data-ti="opt_mu"><span>μ</span><input type="number" id="optMu" min="0" max="1" step="0.05" value="0.2"></label><label class="onum" data-ti="opt_mug"><span>μr</span><input type="number" id="optMuG" min="0" max="1" step="0.05" value="0.2"></label><label class="onum" data-ti="opt_cor"><span>e</span><input type="number" id="optCor" min="0" max="1" step="0.05" value="0.3"></label></div></nav>
   <input type="file" id="bgFile" accept="image/*" hidden>
 
   <div class="left">
+    <section class="sec xcard"><h2 data-i="export_head">Xuất</h2><div class="xgrid" id="exportGrid"></div></section>
     <section class="sec"><h2 data-i="props">Thuộc tính</h2><div id="props"></div></section>
     <section class="sec"><h2 data-i="analysis">Phân tích</h2><dl class="kv" id="analysis"></dl></section>
     <section class="sec" id="bgSec" hidden>
@@ -782,11 +835,6 @@ input[readonly] { background: color-mix(in srgb, var(--field) 60%, var(--card));
       <label class="toggle"><input type="checkbox" id="bgShow" checked><span data-i="bg_show">Hiện ảnh</span></label>
       <p class="muted note" data-i="bg_note">Kéo ảnh để dời. Kéo ô vuông ở góc để đổi kích thước (Shift: giữ tâm), kéo nút tròn phía trên để xoay (Shift: bước 15°). Alt + lăn: tỉ lệ, Alt + Shift + lăn: xoay 5°. Khóa ảnh khi đã căn xong.</p>
       <div class="btnrow"><button class="btn" id="bgReplace" data-i="bg_replace">Đổi ảnh</button><button class="btn danger" id="bgRemove" data-i="bg_remove">Bỏ ảnh</button></div>
-    </section>
-    <section class="sec">
-      <h2 data-i="constraints">Ràng buộc</h2>
-      <p class="muted note" data-i="constraints_note">Khóa giữ nguyên chiều dài khâu hoặc vị trí gối khi kéo thả và chỉnh sửa.</p>
-      <div class="btnrow"><button class="btn" id="lockPivots" data-i="lock_pivots">Khóa mọi gối</button><button class="btn" id="lockDims" data-i="lock_dims">Khóa mọi khâu</button><button class="btn" id="unlockAll" data-i="unlock_all">Mở khóa tất cả</button></div>
     </section>
   </div>
 
@@ -2184,7 +2232,7 @@ SK.circPattern = (sk, eids, cx, cy, n, total) => {
 // ===== Song ngữ / Bilingual =====
 const I18N = {
   vi: {
-    title: 'MotionExpert', home_tab: 'Trang chủ', theme_tip: 'Giao diện sáng / tối', subtitle: 'Mô phỏng & tổng hợp cơ cấu thanh phẳng cho đồ chơi',
+    title: 'MotionExpert', home_tab: 'Trang chủ', export_head: 'Xuất', act_bar: 'Mô phỏng', ts_select: 'Chọn', ts_link: 'Khâu', ts_plate: 'Tấm', ts_cyl: 'Xi lanh', ts_slot: 'Rãnh', ts_synth: 'Tổng hợp', ts_sk_line: 'Đoạn thẳng', ts_sk_arc: 'Cung 3 điểm', ts_sk_tarc: 'Cung tiếp tuyến', ts_sk_carc: 'Cung tâm', ts_sk_circle: 'Tròn', ts_sk_circle3: 'Tròn 3 điểm', ts_sk_crect: 'CN tâm', ts_sk_rect: 'Chữ nhật', ts_sk_spline: 'Spline', ts_sk_point: 'Điểm', ts_cs: 'Dựng hình', ts_cn_coinc: 'Trùng', ts_cn_conc: 'Đồng tâm', ts_cn_par: 'Song song', ts_cn_tan: 'Tiếp xúc', ts_cn_horiz: 'Ngang', ts_cn_vert: 'Dọc', ts_cn_perp: 'Vuông góc', ts_cn_eq: 'Bằng nhau', ts_cn_mid: 'Trung điểm', ts_cn_sym: 'Đối xứng', ts_cn_fix: 'Cố định', ts_cn_dim: 'Kích thước', ts_ed_fillet: 'Bo góc', ts_ed_trim: 'Cắt tỉa', ts_ed_extend: 'Kéo dài', ts_ed_split: 'Chia đôi', ts_ed_offset: 'Offset', ts_ed_mirror: 'Gương', ts_ed_lpat: 'Mảng thẳng', ts_ed_cpat: 'Mảng tròn', ts_mk_part: 'Part ⇄ CP', ts_addhole: 'Lỗ chốt', ts_ph_grav: 'Trọng lực', ts_ph_spr: 'Lò xo', ts_mt_fix: 'Cố định', ts_mt_rev: 'Xoay', ts_mt_sld: 'Trượt', ts_mt_par: 'Song song', ts_mt_eq: 'Bằng nhau', ts_mt_cnt: 'Tiếp xúc', ts_mt_tan: 'Tiếp tuyến', ts_mp_move: 'Dời', ts_mp_rot: 'Xoay', ts_mp_align: 'Căn chỉnh', ts_mp_lpat: 'Mảng thẳng', ts_mp_mirror: 'Đối xứng', ts_mp_cpat: 'Mảng tròn', ts_mdist: 'Đo', ts_bg: 'Ảnh nền', ts_npos: 'Vị trí đã lưu', ts_nojam: 'Bỏ qua kẹt', ts_reset: 'Đặt lại', ts_delete: 'Xóa', ts_examples: 'Cơ cấu mẫu', ts_dxf: 'DXF (Onshape)', ts_media: 'Ảnh / Video / GIF', ts_step: 'STEP (3D)', theme_tip: 'Giao diện sáng / tối', subtitle: 'Mô phỏng & tổng hợp cơ cấu thanh phẳng cho đồ chơi',
     g_edit: 'Chọn', g_mech: 'Cơ cấu', g_sketch: 'Phác thảo', g_measure: 'Đo', g_ref: 'Tham khảo',
     t_select: 'Chọn', t_link: 'Khâu', t_plate: 'Tấm', t_cyl: 'Xi lanh', t_slot: 'Rãnh', t_line: 'Đoạn', t_rect: 'Chữ nhật', t_circle: 'Tròn', t_poly: 'Đa giác',
     t_mdist: 'Khoảng cách', t_mang: 'Góc', t_bg: 'Ảnh nền', t_delete: 'Xóa',
@@ -2287,7 +2335,7 @@ const I18N = {
     dtip_ctl: 'Đảo chiều: đổi chiều quay của motor. Giới hạn: bật = motor chỉ chạy qua lại giữa góc Đầu và Cuối; tắt = chạy toàn vùng làm việc.',
   },
   en: {
-    title: 'MotionExpert', home_tab: 'Home', theme_tip: 'Light / dark theme', subtitle: 'Planar linkage simulation & synthesis for toy mechanisms',
+    title: 'MotionExpert', home_tab: 'Home', export_head: 'Export', act_bar: 'Simulation', ts_select: 'Select', ts_link: 'Link', ts_plate: 'Plate', ts_cyl: 'Cylinder', ts_slot: 'Slot', ts_synth: 'Synthesis', ts_sk_line: 'Line', ts_sk_arc: '3-pt arc', ts_sk_tarc: 'Tangent arc', ts_sk_carc: 'Centre arc', ts_sk_circle: 'Circle', ts_sk_circle3: '3-pt circle', ts_sk_crect: 'Centre rect', ts_sk_rect: 'Rectangle', ts_sk_spline: 'Spline', ts_sk_point: 'Point', ts_cs: 'Construct', ts_cn_coinc: 'Coincident', ts_cn_conc: 'Concentric', ts_cn_par: 'Parallel', ts_cn_tan: 'Tangent', ts_cn_horiz: 'Horizontal', ts_cn_vert: 'Vertical', ts_cn_perp: 'Perpendicular', ts_cn_eq: 'Equal', ts_cn_mid: 'Midpoint', ts_cn_sym: 'Symmetric', ts_cn_fix: 'Fix', ts_cn_dim: 'Dimension', ts_ed_fillet: 'Fillet', ts_ed_trim: 'Trim', ts_ed_extend: 'Extend', ts_ed_split: 'Split', ts_ed_offset: 'Offset', ts_ed_mirror: 'Mirror', ts_ed_lpat: 'Linear pattern', ts_ed_cpat: 'Circular pattern', ts_mk_part: 'Part ⇄ CP', ts_addhole: 'Pin hole', ts_ph_grav: 'Gravity', ts_ph_spr: 'Spring', ts_mt_fix: 'Fix', ts_mt_rev: 'Revolute', ts_mt_sld: 'Slider', ts_mt_par: 'Parallel', ts_mt_eq: 'Equal', ts_mt_cnt: 'Contact', ts_mt_tan: 'Tangent', ts_mp_move: 'Move', ts_mp_rot: 'Rotate', ts_mp_align: 'Align', ts_mp_lpat: 'Linear pattern', ts_mp_mirror: 'Mirror', ts_mp_cpat: 'Circular pattern', ts_mdist: 'Measure', ts_bg: 'Image', ts_npos: 'Positions', ts_nojam: 'Ignore jams', ts_reset: 'Reset', ts_delete: 'Delete', ts_examples: 'Examples', ts_dxf: 'DXF (Onshape)', ts_media: 'Image / video / GIF', ts_step: 'STEP (3D)', theme_tip: 'Light / dark theme', subtitle: 'Planar linkage simulation & synthesis for toy mechanisms',
     g_edit: 'Select', g_mech: 'Mechanism', g_sketch: 'Sketch', g_measure: 'Measure', g_ref: 'Reference',
     t_select: 'Select', t_link: 'Link', t_plate: 'Plate', t_cyl: 'Cylinder', t_slot: 'Slot', t_line: 'Line', t_rect: 'Rectangle', t_circle: 'Circle', t_poly: 'Polygon',
     t_mdist: 'Distance', t_mang: 'Angle', t_bg: 'Image', t_delete: 'Delete',
@@ -8276,10 +8324,10 @@ function pasteClip() {
 const I = (d, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"${extra}>${d}</svg>`;
 const TOOLBAR = [
   { g: 'g_file', tools: [
-    { act: 'examples', i: '<rect x="3" y="4" width="8" height="7" rx="1"/><rect x="13" y="4" width="8" height="7" rx="1"/><rect x="3" y="13" width="8" height="7" rx="1"/><path d="M14 16.5l3 3 3-3"/>' },
-    { act: 'dxf', i: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M12 10v7M9 14l3 3 3-3"/>' },
-    { act: 'media', i: '<rect x="3" y="5" width="13" height="14" rx="2"/><path d="M16 10l5-3v10l-5-3z"/><path d="M8 9.5v5l4-2.5z"/>' },
-    { act: 'step', i: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>' },
+    { act: 'examples', i: '<rect class="ib" x="3" y="3" width="8" height="8" rx="1.5"/><rect class="ib" x="13" y="3" width="8" height="8" rx="1.5"/><rect class="ib" x="3" y="13" width="8" height="8" rx="1.5"/><path class="io" d="M17 13.5v7M14 17.5l3 3 3-3"/>' },
+    { act: 'dxf', i: '<path class="io" d="M12 3v11M7.5 9.5L12 14l4.5-4.5"/><path class="ib" d="M3.5 15v5h17v-5"/>' },
+    { act: 'media', i: '<rect class="ib" x="2.5" y="5" width="14" height="14" rx="2"/><path class="ib" d="M16.5 10l5-3v10l-5-3z"/><path class="io" d="M7.5 9v6l5-3z"/>' },
+    { act: 'step', i: '<path class="ib" d="M12 2.5l8.5 4.7v9.6L12 21.5l-8.5-4.7V7.2z"/><path class="io" d="M3.5 7.2L12 12l8.5-4.8M12 12v9.5"/>' },
   ] },
   { g: 'g_edit', tools: [{ id: 'select', i: '<path d="M6 3l11 8.5-5 1.1 2.3 5.6-2.2.9-2.3-5.8L6 17z"/>' }] },
   { g: 'g_mech', tools: [
@@ -8371,27 +8419,43 @@ function bodyDragMove(d, w) {
   S.pos = d.free ? { ...d.start, ...tg } : dragSolveMulti(tg, d.start);
 }
 function toolTitle(t) { const key = t.id ? 't_' + t.id.replace(/^cn_/, 'c_').replace(/^sk_/, 's').replace(/^ed_/, 'e_') : 't_' + t.act; return T(key) + (t.k ? ` (${t.k})` : ''); }
+// nhãn ngắn hiện cạnh icon trên ribbon / thẻ Export / thanh hành động (tên đầy đủ + phím tắt ở title)
+const shortLbl = t => { const k = 'ts_' + (t.id || t.act), v = T(k); return v === k ? toolTitle(t).replace(/ \(.*$/, '') : v; };
+function toolBtn(t, cls = 'tool ic') {
+  const title = esc(toolTitle(t)), lb = `<span class="tl">${esc(shortLbl(t))}</span>`;
+  return t.id ? `<button class="${cls}" data-tool="${t.id}" aria-pressed="${S.tool === t.id}" title="${title}" aria-label="${title}">${I(t.i)}${lb}</button>`
+    : `<button class="${cls}" data-act="${t.act}" ${t.act === 'cs' ? `aria-pressed="${S.csMode}"` : t.act === 'nojam' ? `aria-pressed="${!!S.ignoreJam}"` : ''} title="${title}" aria-label="${title}">${I(t.i)}${lb}</button>`;
+}
 function renderToolbar() {
   const bar = document.getElementById('toolbar');
-  bar.innerHTML = TOOLBAR.map(g => `<div class="tgroup"><span class="tg-label">${g.g ? T(g.g) : '&nbsp;'}</span><div class="tg-row">${g.tools.map(t => {
-    const title = esc(toolTitle(t));
-    return t.id ? `<button class="tool ic" data-tool="${t.id}" aria-pressed="${S.tool === t.id}" title="${title}" aria-label="${title}">${I(t.i)}</button>`
-      : `<button class="tool ic" data-act="${t.act}" ${t.act === 'cs' ? `aria-pressed="${S.csMode}"` : ''} title="${title}" aria-label="${title}">${I(t.i)}</button>`;
-  }).join('')}</div></div>`).join('');
+  // ribbon: các nhóm công cụ, nhãn nhóm ở dưới; nhóm Tệp → thẻ Export bảng trái, nhóm hành động → thanh tùy chọn
+  bar.innerHTML = TOOLBAR.filter(g => g.g && g.g !== 'g_file').map(g => `<div class="tgroup" data-g="${g.g}"><span class="tg-label">${T(g.g)}</span><div class="tg-row${g.g === 'g_edit' ? ' big' : ''}">${g.tools.map(t => toolBtn(t)).join('')}</div></div>`).join('');
+  document.getElementById('exportGrid').innerHTML = TOOLBAR.find(g => g.g === 'g_file').tools.map(t => toolBtn(t, 'xbtn')).join('');
+  document.getElementById('actbar').innerHTML = TOOLBAR.find(g => !g.g).tools.map(t => toolBtn(t, 'abtn')).join('');
+  const q = s => document.querySelector(s);
   bar.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => pickTool(b.dataset.tool));
-  bar.querySelector('[data-act=delete]').onclick = deleteSel;
-  bar.querySelector('[data-act=reset]').onclick = resetPose;
-  bar.querySelector('[data-act=examples]').onclick = ev => toggleExamples(ev.currentTarget);
-  bar.querySelector('[data-act=dxf]').onclick = exportDXF;
-  bar.querySelector('[data-act=synth]').onclick = () => { SY.open = !SY.open; if (!SY.open && S.tool.startsWith('syn')) setTool('select'); renderSynth(); draw(); };
-  bar.querySelector('[data-act=media]').onclick = () => openExportDialog('media');
-  bar.querySelector('[data-act=step]').onclick = () => openExportDialog('step');
-  bar.querySelector('[data-act=bg]').onclick = () => document.getElementById('bgFile').click();
-  bar.querySelector('[data-act=cs]').onclick = () => {
+  q('[data-act=delete]').onclick = deleteSel;
+  q('[data-act=reset]').onclick = resetPose;
+  q('[data-act=examples]').onclick = ev => toggleExamples(ev.currentTarget);
+  q('[data-act=dxf]').onclick = exportDXF;
+  q('[data-act=synth]').onclick = () => { SY.open = !SY.open; if (!SY.open && S.tool.startsWith('syn')) setTool('select'); renderSynth(); draw(); };
+  q('[data-act=media]').onclick = () => openExportDialog('media');
+  q('[data-act=step]').onclick = () => openExportDialog('step');
+  q('[data-act=bg]').onclick = () => document.getElementById('bgFile').click();
+  q('[data-act=cs]').onclick = () => {
     const ids = S.msel.filter(p => p.k === 'e').map(p => p.id); if (ids.length) { toggleCs(ids); return; }
-    S.csMode = !S.csMode; bar.querySelector('[data-act=cs]').setAttribute('aria-pressed', S.csMode);
+    S.csMode = !S.csMode; q('[data-act=cs]').setAttribute('aria-pressed', S.csMode);
   };
+  fitRibbon();
 }
+// ribbon quá rộng → lần lượt thu nhóm về chỉ icon (thứ tự: ràng buộc, chỉnh sửa, mate, phác thảo, MP, cơ cấu)
+const RIB_FOLD = ['g_cons', 'g_modify', 'g_mate', 'g_sketch', 'g_mp', 'g_mech', 'g_ref', 'g_measure'];
+function fitRibbon() {
+  const bar = document.getElementById('toolbar'); if (!bar || !bar.clientWidth) return;
+  bar.querySelectorAll('.tgroup.fold').forEach(g => g.classList.remove('fold'));
+  for (const id of RIB_FOLD) { if (bar.scrollWidth <= bar.clientWidth + 1) break; bar.querySelector(`.tgroup[data-g="${id}"]`)?.classList.add('fold'); }
+}
+window.addEventListener('resize', fitRibbon);
 function pickTool(t) {
   if ((t === 'ph_grav' || t === 'ph_spr') && selectedParts().length) { togglePartPhys(selectedParts(), t === 'ph_grav' ? 'grav' : 'spr'); setTool('select'); return; }
   if (t === 'mk_part' && togglePartSel()) { setTool('select'); return; } // K: CP ⇄ part theo lựa chọn hiện tại
@@ -10657,7 +10721,7 @@ function loadModel(m, view, resetHistory = false) {
 }
 
 // ===== File dự án .xcc =====
-const XCC_FORMAT = 'XCC', XCC_VERSION = 5, APP_VERSION = '2.0.0'; // APP_VERSION: phiên bản app (hiện trên thanh tiêu đề, ghi vào .xcc)
+const XCC_FORMAT = 'XCC', XCC_VERSION = 5, APP_VERSION = '2.1.0'; // APP_VERSION: phiên bản app (hiện trên thanh tiêu đề, ghi vào .xcc)
 { const v = document.getElementById('appVer'); if (v) v.textContent = 'v' + APP_VERSION; }
 let dirty = false;
 function markDirty() { dirty = true; document.getElementById('dirty').hidden = false; }
@@ -10737,9 +10801,6 @@ document.getElementById('clearAll').onclick = e => {
   if (Date.now() - clearArmed < 2500) { const bg = S.model.bg; S.model = emptyModel(); S.model.bg = bg; S.sel = null; closePopover(); rebuild(); toast(T('toast_cleared')); clearArmed = 0; e.target.textContent = T('clear'); }
   else { clearArmed = Date.now(); e.target.textContent = T('confirm_clear'); setTimeout(() => e.target.textContent = T('clear'), 2500); }
 };
-document.getElementById('lockPivots').onclick = () => { S.model.joints.forEach(j => { if (j.fixed) lk(j).pos = 1; }); changed(); toast(T('toast_lockp')); };
-document.getElementById('lockDims').onclick = () => { S.model.links.forEach(L => { if (L.kind !== 'cyl') lk(L).len = 1; }); changed(); toast(T('toast_lockd')); };
-document.getElementById('unlockAll').onclick = () => { S.model.joints.forEach(j => j.lock = {}); S.model.links.forEach(L => L.lock = {}); changed(); toast(T('toast_unlock')); };
 ['Dims', 'Trace', 'Snap', 'Infer', 'Sketch', 'Glyph'].forEach(k => document.getElementById('opt' + k).onchange = e => { S.opt[k.toLowerCase()] = e.target.checked; draw(); });
 document.getElementById('optPhys').onchange = e => togglePhys(e.target.checked);
 document.getElementById('optMu').onchange = e => setMu(+e.target.value);
