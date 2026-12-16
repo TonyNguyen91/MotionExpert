@@ -576,7 +576,7 @@ function loadModel(m, view, resetHistory = false) {
 }
 
 // ===== File dự án .xcc =====
-const XCC_FORMAT = 'XCC', XCC_VERSION = 5, APP_VERSION = '2.1.0'; // APP_VERSION: phiên bản app (hiện trên thanh tiêu đề, ghi vào .xcc)
+const XCC_FORMAT = 'XCC', XCC_VERSION = 5, APP_VERSION = '2.1.1'; // APP_VERSION: phiên bản app (hiện trên thanh tiêu đề, ghi vào .xcc)
 { const v = document.getElementById('appVer'); if (v) v.textContent = 'v' + APP_VERSION; }
 let dirty = false;
 function markDirty() { dirty = true; document.getElementById('dirty').hidden = false; }

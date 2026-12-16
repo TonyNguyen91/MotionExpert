@@ -2,6 +2,9 @@
 
 Đánh số x.y.z: z = sửa lỗi / tinh chỉnh nhỏ, y = thêm / sửa tính năng, x = đổi kiến trúc / dữ liệu không tương thích.
 
+## [2.1.1] — 2026-12-16
+- Mặc định khi mở app (theo người dùng chọn): TẮT kích thước khâu, phác thảo, thông tin tiếp xúc, vạch vị trí biên / điểm chết trên thanh θ; BẬT quỹ đạo, ký hiệu ràng buộc, bắt điểm, suy luận, va chạm, vật lý, động lực học khi có motor. File .xcc có lưu tùy chọn vẫn dùng tùy chọn của file.
+
 ## [2.1.0] — 2026-12-16
 - Ribbon kiểu MeshExpert: mỗi công cụ có icon màu + tên bên cạnh, 3 hàng mỗi nhóm, màu icon theo nhóm (cơ cấu xanh, phác thảo vàng, mate cam, Moving Part tím…); nút Chọn lớn. Màn hình hẹp: nhóm tự thu về chỉ icon (ràng buộc → chỉnh sửa → mate → phác thảo…), tên đầy đủ khi rê chuột.
 - Nhóm Tệp chuyển thành thẻ **Xuất / Export** đầu bảng trái: Cơ cấu mẫu, DXF (Onshape), Ảnh / Video / GIF, STEP (3D) — icon + tên, 2 cột.

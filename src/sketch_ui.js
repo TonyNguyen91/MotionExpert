@@ -2,7 +2,7 @@
 const SKM = () => S.model.sketch;
 S.skFrames = {}; S.skPtOwner = new Map(); S.regions = []; S.featReg = {}; S.skFree = new Set(); S.skDof = 0; S.msel = []; S.skd = {}; S.cpick = []; S.csMode = false;
 S.topt = { radius: 3, dist: 3, count: 4, dx: 15, dy: 0, angle: 360 };
-S.opt.sketch = true; S.opt.glyph = true;
+S.opt.sketch = false; S.opt.glyph = true; // mặc định khi mở app (người dùng chọn 2026-12-16): ẩn phác thảo, hiện ký hiệu ràng buộc
 let XF = {};
 const isSkTool = t => /^(sk_|cn_|ed_)/.test(t || '');
 const sketchVisible = () => S.opt.sketch || isSkTool(S.tool) || S.tool === 'pathpick' || (S.sel && 'pekdr'.includes(S.sel.k));

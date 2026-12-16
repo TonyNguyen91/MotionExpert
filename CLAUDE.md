@@ -1,4 +1,4 @@
-# MotionExpert (trước đây: MrT Motion Gen, Xưởng Cơ Cấu) — phần mềm mô phỏng & tổng hợp cơ cấu thanh phẳng cho đồ chơi (v2.1.0)
+# MotionExpert (trước đây: MrT Motion Gen, Xưởng Cơ Cấu) — phần mềm mô phỏng & tổng hợp cơ cấu thanh phẳng cho đồ chơi (v2.1.1)
 
 Người dùng: kỹ sư thiết kế cơ khí đồ chơi (Onshape, CATIA V5). Trả lời bằng tiếng Việt. Giao diện song ngữ VI/EN.
 Mục tiêu cuối: đóng gói thành ứng dụng Windows 11 (.exe), ví dụ bằng Electron/Tauri.

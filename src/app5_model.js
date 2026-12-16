@@ -3,7 +3,7 @@ const emptyModel = () => ({ theta0: 0, joints: [], links: [], motors: [], slots:
 const S = {
   model: emptyModel(), cons: [], pos: {}, theta: 0, dir: 1, playing: false, an: null,
   sel: null, hover: null, tool: 'select', draft: [], snap: null, guides: [], slotHost: null, addTo: null, cursor: null,
-  view: { s: 6, ox: 0, oy: 0 }, opt: { dims: true, trace: true, snap: true, infer: true, mklim: true, mkdead: true },
+  view: { s: 6, ox: 0, oy: 0 }, opt: { dims: false, trace: true, snap: true, infer: true, mklim: false, mkdead: false },
   groups: { links: true, joints: true, slots: true, regions: true, sketch: true, skcons: false, measures: true },
   undo: [], redo: [], snapPrev: null, bgImg: null, bgSrc: null,
 };

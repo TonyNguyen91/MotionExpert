@@ -652,7 +652,7 @@ function frictionJam(model, Q, P, th) {
   return false;
 }
 // ----- hiển thị phân tích tiếp xúc khi mô phỏng: lực F ⟂ mặt tiếp xúc, nón ma sát ±φ, đường CE và góc α -----
-S.opt.ctinfo = true;
+S.opt.ctinfo = false;
 let ctCache = null;
 function drawContactInfo() {
   if (!S.opt.ctinfo || !physOn() || !S.cons) return;
