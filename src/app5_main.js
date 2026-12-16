@@ -576,7 +576,7 @@ function loadModel(m, view, resetHistory = false) {
 }
 
 // ===== File dự án .xcc =====
-const XCC_FORMAT = 'XCC', XCC_VERSION = 5, APP_VERSION = '2.1.1'; // APP_VERSION: phiên bản app (hiện trên thanh tiêu đề, ghi vào .xcc)
+const XCC_FORMAT = 'XCC', XCC_VERSION = 5, APP_VERSION = '2.2.0'; // APP_VERSION: phiên bản app (hiện trên thanh tiêu đề, ghi vào .xcc)
 { const v = document.getElementById('appVer'); if (v) v.textContent = 'v' + APP_VERSION; }
 let dirty = false;
 function markDirty() { dirty = true; document.getElementById('dirty').hidden = false; }
@@ -633,7 +633,7 @@ function parseXcc(txt) {
 function openProjectText(txt, fname, handle = null) {
   const r = parseXcc(txt); if (!r) { toast(T('toast_badfile')); return false; }
   const { d, m } = r;
-  if (d.options) for (const k of ['dims', 'trace', 'snap', 'infer', 'coll', 'collstop', 'ic', 'ctinfo']) if (k in d.options) { S.opt[k] = !!d.options[k]; const el = document.getElementById('opt' + k[0].toUpperCase() + k.slice(1)); if (el) el.checked = S.opt[k]; }
+  if (d.options) for (const k of ['dims', 'trace', 'snap', 'infer', 'coll', 'collstop', 'ic', 'ctinfo', 'fealbl']) if (k in d.options) { S.opt[k] = !!d.options[k]; const el = document.getElementById('opt' + k[0].toUpperCase() + k.slice(1)); if (el) el.checked = S.opt[k]; }
   document.getElementById('projName').value = d.name || (fname || '').replace(/\.xcc(\.json)?$|\.json$/i, '');
   if (!m.bg) setBgSrc(null);
   S.fileHandle = handle; S.tree = {};
@@ -662,6 +662,7 @@ document.getElementById('optMu').onchange = e => setMu(+e.target.value);
 document.getElementById('optMuG').onchange = e => setMuG(+e.target.value);
 document.getElementById('optCor').onchange = e => setCor(+e.target.value);
 document.getElementById('optDynMotor').onchange = e => setDynMotor(e.target.checked);
+document.getElementById('optFealbl').onchange = e => { S.opt.fealbl = e.target.checked; draw(); };
 document.getElementById('optCtinfo').onchange = e => { S.opt.ctinfo = e.target.checked; draw(); };
 document.getElementById('optIc').onchange = e => { S.opt.ic = e.target.checked; draw(); };
 document.getElementById('optMkLim').onchange = e => { S.opt.mklim = e.target.checked; renderThetaMarks(); };

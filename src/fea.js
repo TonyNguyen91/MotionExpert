@@ -444,13 +444,13 @@ function drawFea() {
       const am = M.nodes.reduce((b, n, i) => (view === 'disp' ? val[i] > val[b] : r.sig[i] === r.smax) ? i : b, 0), q = view === 'disp' ? pts[am] : w2s(r.at); // điểm cực đại
       ctx.strokeStyle = colors.ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(q.x, q.y, 6, 0, TAU); ctx.stroke();
       ctx.font = '600 11px ' + bodyFont(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      r.cts.forEach((c, i) => { if (!(r.F[i] > 1e-6)) return; const p = w2s(c.C); feaPill(`${r.F[i].toFixed(1)} N`, p.x, p.y - 18, colors.bad); });
+      r.cts.forEach((c, i) => { if (!(r.F[i] > 1e-6) || S.opt.fealbl === false) return; const p = w2s(c.C); feaPill(`${r.F[i].toFixed(1)} N`, p.x, p.y - 18, colors.bad); });
       let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const q2 of pts) { x0 = Math.min(x0, q2.x); x1 = Math.max(x1, q2.x); y0 = Math.min(y0, q2.y); y1 = Math.max(y1, q2.y); } box = { x0, y0, x1, y1 };
     }
     // nhãn ngắn cạnh part: vật liệu (không tải) hoặc σ · HSAT tại điểm cực đại; chi tiết + thang màu nằm ở khung cố định (feaPanel)
     ctx.font = '700 11px ' + bodyFont(); ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
     if (box && r.smax > 0) loaded.push({ L, r, mp, view, k: feaScale(L), box });
-    else { const p = w2s(ctr); feaPill(`${mp.name} · ${mp.t} mm`, p.x, p.y, colors.accent); }
+    else if (S.opt.fealbl !== false) { const p = w2s(ctr); feaPill(`${mp.name} · ${mp.t} mm`, p.x, p.y, colors.accent); }
   }
   // khung chi tiết: part đang chọn (nếu đang chịu tải), không thì part có HSAT thấp nhất
   const act = loaded.find(o => S.sel && S.sel.k === 'l' && S.sel.id === o.L.id) || loaded.slice().sort((a, b) => a.r.sf - b.r.sf)[0];
@@ -461,7 +461,7 @@ let feaOverlay = null;
 function drawFeaOverlay() {
   const o = feaOverlay; feaOverlay = null; if (!o) return;
   ctx.font = '700 11px ' + bodyFont(); ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-  for (const { L, r, box } of o.loaded) { // bên phải khung bao hình biến dạng (tràn màn hình → bên trái)
+  if (S.opt.fealbl !== false) for (const { L, r, box } of o.loaded) { // bên phải khung bao hình biến dạng (tràn màn hình → bên trái)
     const col = r.sf < 1 ? colors.bad : r.sf < 1.5 ? colors.warn : colors.ok, t = `${L.name}: σ ${r.smax.toFixed(1)} MPa · ${T('fea_sf')} ${r.sf.toFixed(1)}`, w = ctx.measureText(t).width + 12;
     const x = box.x1 + 10 + w < W - 270 ? box.x1 + 10 : Math.max(8, box.x0 - 10 - w); feaPill(t, x, Math.max(14, box.y0 + 10), col, true);
   }

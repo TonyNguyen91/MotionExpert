@@ -39,6 +39,7 @@ App đầy đủ: khâu/tấm/xi lanh/rãnh/motor, phác thảo kiểu Onshape, 
 - `tests/physics/REPORT.md`: mới kiểm chứng four-bar; chưa kiểm slider-crank, 6 khâu, va chạm, tự hãm, round-trip `.xcc`.
 
 ## Nhật ký thay đổi
+- 2026-12-16 — v2.2.0: nút ẩn nhãn FEA (lực N, σ · HSAT, vật liệu) trên thanh tùy chọn (S.opt.fealbl).
 - 2026-12-16 — v2.1.1: đổi mặc định thanh tùy chọn khi mở app — tắt kích thước khâu, phác thảo, thông tin tiếp xúc, vạch biên/điểm chết (S.opt trong app5_model.js, sketch_ui.js, collide.js + thuộc tính checked trong ui5.html phải khớp nhau).
 - 2026-12-16 — v2.1.0: ribbon icon màu + tên (3 hàng/nhóm, tự thu về icon khi hẹp — fitRibbon), nút Chọn lớn; nhóm Tệp → thẻ Xuất đầu bảng trái; Vị trí đã lưu / Bỏ qua kẹt / Đặt lại / Xóa → đầu thanh tùy chọn; bỏ mục Ràng buộc (khóa gối/khâu) ở bảng trái.
 - 2026-12-16 — v2.0.0: làm lại giao diện theo DNA MeshExpert (tối than chì mặc định, nhấn cam #f28c28, tab Trang chủ, nút dự án có biểu tượng, ribbon nhãn nhóm ở dưới, thanh tùy chọn nút viền cam, bảng trái/phải dạng thẻ tiêu đề cam). Nút mặt trời/trăng đổi sang giao diện sáng (data-theme="light", chỉ trong phiên).

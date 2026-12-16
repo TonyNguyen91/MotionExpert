@@ -2,6 +2,9 @@
 
 Đánh số x.y.z: z = sửa lỗi / tinh chỉnh nhỏ, y = thêm / sửa tính năng, x = đổi kiến trúc / dữ liệu không tương thích.
 
+## [2.2.0] — 2026-12-16
+- Thanh tùy chọn: nút mới ẩn / hiện nhãn vật liệu, ứng suất · HSAT (xanh) và lực tiếp xúc N (đỏ) trên bản vẽ cho đỡ rối mắt. Khung chi tiết FEA ở góc vẫn giữ.
+
 ## [2.1.1] — 2026-12-16
 - Mặc định khi mở app (theo người dùng chọn): TẮT kích thước khâu, phác thảo, thông tin tiếp xúc, vạch vị trí biên / điểm chết trên thanh θ; BẬT quỹ đạo, ký hiệu ràng buộc, bắt điểm, suy luận, va chạm, vật lý, động lực học khi có motor. File .xcc có lưu tùy chọn vẫn dùng tùy chọn của file.
 
