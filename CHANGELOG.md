@@ -2,6 +2,13 @@
 
 Đánh số x.y.z: z = sửa lỗi / tinh chỉnh nhỏ, y = thêm / sửa tính năng, x = đổi kiến trúc / dữ liệu không tương thích.
 
+## [2.0.0] — 2026-12-16
+- Làm lại giao diện theo DNA của MeshExpert: giao diện tối than chì mặc định, màu nhấn cam (bản vẽ, lưới, dock đổi theo).
+- Thanh tiêu đề: chữ MotionExpert cam + số phiên bản, tab Trang chủ, nút dự án có biểu tượng (màn hình hẹp chỉ còn biểu tượng, tên hiện khi rê chuột), nút đổi giao diện sáng / tối (chỉ trong phiên).
+- Ribbon: nhãn nhóm nằm dưới, ngăn nhóm bằng vạch dọc; công cụ đang bật viền cam.
+- Thanh tùy chọn: nút viền, bật = viền + biểu tượng cam.
+- Bảng trái / phải dạng thẻ bo góc, tiêu đề cam viết hoa; ô nhập nền tối.
+
 ## [1.2.0] — 2026-12-16
 - Đổi tên app: MrT Motion Gen → **MotionExpert** (tiêu đề, thanh tiêu đề, trường `app` trong .xcc, STEP). Tên file build giữ nguyên (`MrT-Motion-Gen.html`, `xuong-co-cau.html`, `index.html`).
 - Cây Thành phần phân cấp: Dự án (cấp 0) → Khâu / Biên dạng kín (cấp 1) → khớp, rãnh, phác thảo, mate (cấp 2) → ràng buộc / kích thước phác thảo (cấp 3); thư mục Nền và Kích thước đo ở cấp 1. Chọn trên bản vẽ tự mở nhánh chứa phần tử.

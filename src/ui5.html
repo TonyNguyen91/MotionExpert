@@ -6,17 +6,19 @@
 
 <div class="app">
   <header>
-    <div class="brand"><h1 data-i="title">MotionExpert</h1><span data-i="subtitle">Mô phỏng cơ cấu thanh phẳng cho đồ chơi</span></div>
-    <span class="ver" id="appVer">v1.2.0</span>
+    <div class="brand"><h1 data-i="title">MotionExpert</h1><span class="ver" id="appVer">v2.0.0</span></div>
+    <div class="htabs" role="tablist"><span class="htab" role="tab" aria-selected="true" data-i="home_tab">Home</span></div>
+    <div class="spacer"></div>
     <div class="projbar" role="group" aria-label="Dự án">
       <span class="pb-label" data-i="file">Dự án</span>
       <div class="projname"><label for="projName" class="kbd" data-i="proj_name">Tên</label><input type="text" id="projName" value="co-cau-moi" maxlength="60"><span class="dirty" id="dirty" hidden title="*"></span></div>
-      <div class="pb-btns"><button class="btn" id="newProj" data-ti="new_tip" data-i="new_proj">Dự án mới</button><button class="btn" id="saveProj" data-ti="save_tip" data-i="save">Lưu dự án (.xcc)</button><button class="btn" id="openProj" data-ti="open_tip" data-i="open">Mở dự án</button><input type="file" id="loadProj" accept=".xcc,.json" hidden><button class="btn" id="importProj" data-ti="import_tip" data-i="import_proj">Import dự án</button><input type="file" id="importFile" accept=".xcc,.json" hidden><button class="btn" id="dxfBtn" data-i="dxf_btn">Xuất DXF (Onshape)</button><button class="btn danger" id="clearAll" data-i="clear">Xóa hết</button></div>
+      <div class="pb-btns"><button class="btn" id="newProj" data-ti="new_tip"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 1.5h5l3 3v10H4z"/><path d="M9 1.5v3h3M8 7.5v5M5.5 10h5"/></svg><span data-i="new_proj">Dự án mới</span></button><button class="btn" id="saveProj" data-ti="save_tip"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 2.5h9l2 2v9h-11z"/><path d="M5 2.5v3.5h5V2.5M5 13.5v-4h6v4"/></svg><span data-i="save">Lưu dự án (.xcc)</span></button><button class="btn" id="openProj" data-ti="open_tip"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 4V13h11l2-6H4l-2 6"/><path d="M1.5 4V2.5h4l1.5 1.5h5V7"/></svg><span data-i="open">Mở dự án</span></button><input type="file" id="loadProj" accept=".xcc,.json" hidden><button class="btn" id="importProj" data-ti="import_tip"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.5v8M5 6.5l3 3 3-3"/><path d="M2.5 10.5v3h11v-3"/></svg><span data-i="import_proj">Import dự án</span></button><input type="file" id="importFile" accept=".xcc,.json" hidden><button class="btn" id="dxfBtn" data-ti="dxf_btn"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 10.5v-9M5 4.5l3-3 3 3"/><path d="M2.5 10.5v3h11v-3"/></svg><span data-i="dxf_btn">Xuất DXF (Onshape)</span></button><button class="btn danger" id="clearAll" data-ti="clear"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4"/></svg><span data-i="clear">Xóa hết</span></button></div>
       
     </div>
-    <div class="spacer"></div>
+    <span class="hsep"></span>
     <button class="iconbtn" id="undo" aria-label="Undo" title="Ctrl+Z"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 3L2 6l3 3"/><path d="M2 6h7.5a4 4 0 0 1 0 8H6"/></svg></button>
     <button class="iconbtn" id="redo" aria-label="Redo" title="Ctrl+Y"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M11 3l3 3-3 3"/><path d="M14 6H6.5a4 4 0 0 0 0 8H10"/></svg></button>
+    <button class="iconbtn" id="themeBtn" data-ti="theme_tip" aria-label="Theme"><svg class="th-moon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M13.5 9.5A5.5 5.5 0 0 1 6.5 2.5a5.5 5.5 0 1 0 7 7z"/></svg><svg class="th-sun" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><path d="M8 1v1.6M8 13.4V15M1 8h1.6M13.4 8H15M3 3l1.1 1.1M11.9 11.9L13 13M3 13l1.1-1.1M11.9 4.1L13 3"/></svg></button>
     <div class="seg" role="group" aria-label="Language"><button id="lang-vi" aria-pressed="true">VI</button><button id="lang-en" aria-pressed="false">EN</button></div>
   </header>
 

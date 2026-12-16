@@ -1,7 +1,7 @@
 // ===== Song ngữ / Bilingual =====
 const I18N = {
   vi: {
-    title: 'MotionExpert', subtitle: 'Mô phỏng & tổng hợp cơ cấu thanh phẳng cho đồ chơi',
+    title: 'MotionExpert', home_tab: 'Trang chủ', theme_tip: 'Giao diện sáng / tối', subtitle: 'Mô phỏng & tổng hợp cơ cấu thanh phẳng cho đồ chơi',
     g_edit: 'Chọn', g_mech: 'Cơ cấu', g_sketch: 'Phác thảo', g_measure: 'Đo', g_ref: 'Tham khảo',
     t_select: 'Chọn', t_link: 'Khâu', t_plate: 'Tấm', t_cyl: 'Xi lanh', t_slot: 'Rãnh', t_line: 'Đoạn', t_rect: 'Chữ nhật', t_circle: 'Tròn', t_poly: 'Đa giác',
     t_mdist: 'Khoảng cách', t_mang: 'Góc', t_bg: 'Ảnh nền', t_delete: 'Xóa',
@@ -104,7 +104,7 @@ const I18N = {
     dtip_ctl: 'Đảo chiều: đổi chiều quay của motor. Giới hạn: bật = motor chỉ chạy qua lại giữa góc Đầu và Cuối; tắt = chạy toàn vùng làm việc.',
   },
   en: {
-    title: 'MotionExpert', subtitle: 'Planar linkage simulation & synthesis for toy mechanisms',
+    title: 'MotionExpert', home_tab: 'Home', theme_tip: 'Light / dark theme', subtitle: 'Planar linkage simulation & synthesis for toy mechanisms',
     g_edit: 'Select', g_mech: 'Mechanism', g_sketch: 'Sketch', g_measure: 'Measure', g_ref: 'Reference',
     t_select: 'Select', t_link: 'Link', t_plate: 'Plate', t_cyl: 'Cylinder', t_slot: 'Slot', t_line: 'Line', t_rect: 'Rectangle', t_circle: 'Circle', t_poly: 'Polygon',
     t_mdist: 'Distance', t_mang: 'Angle', t_bg: 'Image', t_delete: 'Delete',

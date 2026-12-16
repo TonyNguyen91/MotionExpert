@@ -576,7 +576,7 @@ function loadModel(m, view, resetHistory = false) {
 }
 
 // ===== File dự án .xcc =====
-const XCC_FORMAT = 'XCC', XCC_VERSION = 5, APP_VERSION = '1.2.0'; // APP_VERSION: phiên bản app (hiện trên thanh tiêu đề, ghi vào .xcc)
+const XCC_FORMAT = 'XCC', XCC_VERSION = 5, APP_VERSION = '2.0.0'; // APP_VERSION: phiên bản app (hiện trên thanh tiêu đề, ghi vào .xcc)
 { const v = document.getElementById('appVer'); if (v) v.textContent = 'v' + APP_VERSION; }
 let dirty = false;
 function markDirty() { dirty = true; document.getElementById('dirty').hidden = false; }
@@ -684,7 +684,8 @@ function applyLang() {
 document.getElementById('lang-vi').onclick = () => { lang = 'vi'; applyLang(); };
 document.getElementById('lang-en').onclick = () => { lang = 'en'; applyLang(); };
 const refreshTheme = () => { readColors(); draw(); };
-try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', refreshTheme); } catch (e) {}
+// giao diện tối mặc định (DNA MeshExpert); nút mặt trời/trăng đổi sang sáng — chỉ trong phiên, không lưu
+document.getElementById('themeBtn').onclick = () => { const r = document.documentElement; if (r.dataset.theme === 'light') delete r.dataset.theme; else r.dataset.theme = 'light'; };
 new MutationObserver(refreshTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 new ResizeObserver(() => { resize(); renderDock(); }).observe(stage);
 
