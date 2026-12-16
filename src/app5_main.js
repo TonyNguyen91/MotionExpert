@@ -660,7 +660,7 @@ function applyLang() {
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-i]').forEach(el => el.textContent = T(el.dataset.i));
   document.getElementById('lang-vi').setAttribute('aria-pressed', lang === 'vi'); document.getElementById('lang-en').setAttribute('aria-pressed', lang === 'en');
-  document.getElementById('reverse').title = T('rev_tip'); document.getElementById('helpBtn').title = T('help_btn'); document.getElementById('limitSw').title = T('lim_tip');
+  document.getElementById('reverse').title = T('rev_tip'); document.getElementById('helpBtn').title = T('help_btn'); document.querySelectorAll('[data-ti]').forEach(el => el.title = T(el.dataset.ti)); document.getElementById('limitSw').title = T('lim_tip');
   renderToolbar(); renderPresets(); updateHint(); renderToolOpts(); renderAll();
 }
 // đổi ngôn ngữ chỉ trong phiên này — không ghi gì lên máy, chạy offline hoàn toàn

@@ -12,8 +12,8 @@ button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
-.app { height: 100%; display: grid; grid-template-columns: 290px minmax(0, 1fr) 280px; grid-template-rows: auto auto minmax(0, 1fr);
-  grid-template-areas: "top top top" "bar bar bar" "left stage right"; }
+.app { height: 100%; display: grid; grid-template-columns: 290px minmax(0, 1fr) 280px; grid-template-rows: auto auto auto minmax(0, 1fr);
+  grid-template-areas: "top top top" "bar bar bar" "obar obar obar" "left stage right"; }
 header { grid-area: top; display: flex; align-items: center; gap: 12px; padding-block: 6px;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
   background: var(--panel); border-bottom: 1px solid var(--line); }
@@ -43,6 +43,23 @@ header .spacer { flex: 1; }
 .tool:hover { background: var(--hover); color: var(--ink); }
 .tool[aria-pressed="true"] { border-color: var(--accent); color: var(--ink); background: var(--bg-sel); }
 .tool kbd { font-family: var(--f-mono); font-size: 9px; color: var(--ink-2); opacity: .8; }
+
+/* thanh tùy chọn hiển thị (icon, tên hiện khi rê chuột) */
+.optbar { grid-area: obar; display: flex; align-items: center; gap: 0; overflow-x: auto; background: var(--panel); border-bottom: 1px solid var(--line);
+  padding: 3px max(12px, env(safe-area-inset-right, 0px)) 3px max(12px, env(safe-area-inset-left, 0px)); }
+.ogroup { display: flex; align-items: center; gap: 2px; padding: 0 8px; border-right: 1px solid var(--line); }
+.ogroup:first-child { padding-left: 0; } .ogroup:last-child { border-right: 0; }
+.obtn { position: relative; display: grid; place-items: center; width: 30px; height: 28px; border-radius: 6px; border: 1px solid transparent; color: var(--ink-2); cursor: pointer; }
+.obtn input { position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none; }
+.obtn svg { width: 19px; height: 19px; }
+.obtn:hover { background: var(--hover); color: var(--ink); }
+.obtn:has(input:checked) { background: var(--bg-sel); border-color: color-mix(in srgb, var(--accent) 55%, transparent); color: var(--ink); }
+.obtn:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
+.onum { display: flex; align-items: center; gap: 4px; margin-right: 6px; font-family: var(--f-mono); font-size: 12px; color: var(--ink-2); }
+.optbar .onum input { width: 50px; flex: none; height: 26px; padding: 2px 6px; font-family: var(--f-mono); font-size: 12px; }
+/* không cho quét chọn chữ giao diện (chỉ ô nhập) */
+body { -webkit-user-select: none; user-select: none; }
+input, textarea, select, [contenteditable="true"] { -webkit-user-select: text; user-select: text; }
 
 /* vùng vẽ */
 .stage { grid-area: stage; position: relative; min-width: 0; min-height: 0; background: var(--sheet); overflow: hidden; }
@@ -250,8 +267,8 @@ select.sel { width: 100%; border: 1px solid var(--line); background: var(--sheet
 @media (max-width: 1100px) { .app { grid-template-columns: 250px minmax(0, 1fr) 240px; } .brand span { display: none; } }
 @media (max-width: 860px) {
   html, body { height: auto; }
-  .app { height: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 62vh auto auto;
-    grid-template-areas: "top" "bar" "stage" "right" "left"; }
+  .app { height: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto 62vh auto auto;
+    grid-template-areas: "top" "bar" "obar" "stage" "right" "left"; }
   .left { border-right: 0; border-top: 1px solid var(--line); overflow: visible; padding-right: max(16px, env(safe-area-inset-right, 0px)); }
   .right { border-left: 0; border-top: 1px solid var(--line); }
   .plist { max-height: 50vh; }
