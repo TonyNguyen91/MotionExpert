@@ -576,7 +576,7 @@ function loadModel(m, view, resetHistory = false) {
 }
 
 // ===== File dự án .xcc =====
-const XCC_FORMAT = 'XCC', XCC_VERSION = 5, APP_VERSION = '1.1'; // APP_VERSION: phiên bản app (hiện trên thanh tiêu đề, ghi vào .xcc)
+const XCC_FORMAT = 'XCC', XCC_VERSION = 5, APP_VERSION = '1.2.0'; // APP_VERSION: phiên bản app (hiện trên thanh tiêu đề, ghi vào .xcc)
 { const v = document.getElementById('appVer'); if (v) v.textContent = 'v' + APP_VERSION; }
 let dirty = false;
 function markDirty() { dirty = true; document.getElementById('dirty').hidden = false; }
@@ -588,20 +588,32 @@ function serialize() {
   commitPose(); syncOwnedSketch(); solveSketch(); const m = S.model;
   const strip = o => { const c = { ...o }; if (c.lock && !Object.keys(c.lock).length) delete c.lock; for (const k in c) if (k[0] === '_') delete c[k]; return c; };
   return JSON.stringify({
-    format: XCC_FORMAT, version: XCC_VERSION, app: 'MrT Motion Gen', appVersion: APP_VERSION, units: 'mm',
+    format: XCC_FORMAT, version: XCC_VERSION, app: 'MotionExpert', appVersion: APP_VERSION, units: 'mm',
     name: document.getElementById('projName').value.trim(), saved: new Date().toISOString(), view: S.view, options: S.opt,
     theta0: m.theta0, drive: m.drive, joints: m.joints.map(strip), links: m.links.map(strip), motors: m.motors, slots: m.slots,
-    sketch: m.sketch, features: m.features, compounds: m.compounds, mates: m.mates, measures: m.measures.map(strip), bg: m.bg, mu: m.mu, muG: m.muG, cor: m.cor, dynMotor: m.dynMotor === false ? false : undefined, motorInf: m.motorInf || undefined, origSaved: m.origSaved || undefined, positions: m.positions && m.positions.length ? m.positions : undefined, synth: m.synth && (m.synth.poses.length || (m.synth.pivots || []).length) ? m.synth : undefined,
+    sketch: m.sketch, features: m.features, compounds: m.compounds, mates: m.mates, measures: m.measures.map(strip), projects: m.projects && m.projects.length ? m.projects : undefined, bg: m.bg, mu: m.mu, muG: m.muG, cor: m.cor, dynMotor: m.dynMotor === false ? false : undefined, motorInf: m.motorInf || undefined, origSaved: m.origSaved || undefined, positions: m.positions && m.positions.length ? m.positions : undefined, synth: m.synth && (m.synth.poses.length || (m.synth.pivots || []).length) ? m.synth : undefined,
   }, (k, v) => k[0] === '_' ? undefined : v);
 }
 let dlCap;
 const dlReady = (async () => { try { dlCap = window.claude && window.claude.use ? await window.claude.use('downloads') : null; } catch (e) { dlCap = null; } })();
-async function saveProject() {
+// Lưu: file đang mở (mở bằng hộp chọn / kéo thả có quyền ghi) hoặc đã lưu một lần → GHI ĐÈ đúng file đó (File System Access API,
+// chỉ ghi vào file người dùng đã chọn, không lưu gì khác trên máy). Shift + bấm Lưu / Ctrl+Shift+S = lưu thành file mới.
+// Trình duyệt không có API này → tải xuống như cũ.
+async function saveProject(as = false) {
   const data = serialize(); await dlReady;
   if (dlCap) {
     try { await dlCap.save({ filename: projectName() + '.xcc.json', data }); clearDirty(); toast(T('toast_saved')); }
     catch (e) { toast(e && e.code === 'declined' ? T('toast_declined') : T('toast_savefail')); }
     return;
+  }
+  if (window.showSaveFilePicker) {
+    try {
+      let h = as ? null : S.fileHandle; const over = !!h;
+      if (!h) h = await window.showSaveFilePicker({ suggestedName: projectName() + '.xcc', types: [{ description: 'MotionExpert (.xcc)', accept: { 'application/json': ['.xcc'] } }] });
+      if (h.queryPermission && (await h.queryPermission({ mode: 'readwrite' })) !== 'granted' && (await h.requestPermission({ mode: 'readwrite' })) !== 'granted') throw new Error('perm');
+      const w = await h.createWritable(); await w.write(data); await w.close();
+      S.fileHandle = h; clearDirty(); toast(T(over ? 'toast_saved_over' : 'toast_saved_file', { f: h.name })); return;
+    } catch (e) { if (e && e.name === 'AbortError') return; } // không ghi được → tải xuống
   }
   try {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
@@ -609,30 +621,35 @@ async function saveProject() {
     setTimeout(() => URL.revokeObjectURL(a.href), 2000); clearDirty(); toast(T('toast_saved'));
   } catch (e) { toast(T('toast_savefail')); }
 }
-function openProjectText(txt, fname) {
-  let d; try { d = JSON.parse(txt); } catch (e) { toast(T('toast_badfile')); return; }
-  if (!d || !Array.isArray(d.joints) || (d.format && d.format !== XCC_FORMAT)) { toast(T('toast_badfile')); return; }
-  let m;
+// đọc nội dung .xcc → { d (JSON gốc), m (mô hình chưa chuẩn hóa) } hoặc null
+function parseXcc(txt) {
+  let d; try { d = JSON.parse(txt); } catch (e) { return null; }
+  if (!d || !Array.isArray(d.joints) || (d.format && d.format !== XCC_FORMAT)) return null;
   try {
-    if (Array.isArray(d.links)) m = { theta0: +d.theta0 || 0, joints: d.joints, links: d.links, motors: d.motors || [], slots: d.slots, shapes: d.shapes, sketch: d.sketch, features: d.features, compounds: d.compounds, mates: d.mates, measures: d.measures, drive: d.drive, bg: d.bg, synth: d.synth, mu: d.mu, muG: d.muG, cor: d.cor, dynMotor: d.dynMotor === false ? false : undefined, motorInf: !!d.motorInf, origSaved: !!d.origSaved, positions: Array.isArray(d.positions) ? d.positions : [] };
-    else m = convertLegacy({ joints: d.joints.map(j => ({ ...j, p: j.p || [], lock: j.lock || {} })) });
-  } catch (e) { toast(T('toast_badfile')); return; }
+    if (Array.isArray(d.links)) return { d, m: { theta0: +d.theta0 || 0, joints: d.joints, links: d.links, motors: d.motors || [], slots: d.slots, shapes: d.shapes, sketch: d.sketch, features: d.features, compounds: d.compounds, mates: d.mates, measures: d.measures, drive: d.drive, bg: d.bg, synth: d.synth, mu: d.mu, muG: d.muG, cor: d.cor, dynMotor: d.dynMotor === false ? false : undefined, motorInf: !!d.motorInf, origSaved: !!d.origSaved, positions: Array.isArray(d.positions) ? d.positions : [], projects: Array.isArray(d.projects) ? d.projects : [] } };
+    return { d, m: convertLegacy({ joints: d.joints.map(j => ({ ...j, p: j.p || [], lock: j.lock || {} })) }) };
+  } catch (e) { return null; }
+}
+function openProjectText(txt, fname, handle = null) {
+  const r = parseXcc(txt); if (!r) { toast(T('toast_badfile')); return false; }
+  const { d, m } = r;
   if (d.options) for (const k of ['dims', 'trace', 'snap', 'infer', 'coll', 'collstop', 'ic', 'ctinfo']) if (k in d.options) { S.opt[k] = !!d.options[k]; const el = document.getElementById('opt' + k[0].toUpperCase() + k.slice(1)); if (el) el.checked = S.opt[k]; }
   document.getElementById('projName').value = d.name || (fname || '').replace(/\.xcc(\.json)?$|\.json$/i, '');
   if (!m.bg) setBgSrc(null);
-  loadModel(m, d.view, true); toast(T('toast_loaded'));
+  S.fileHandle = handle; S.tree = {};
+  loadModel(m, d.view, true); toast(T('toast_loaded')); return true;
 }
-const openInput = document.getElementById('loadProj'); let openArmed = 0;
-openInput.addEventListener('click', e => { if (dirty && S.model.links.length && Date.now() - openArmed > 4000) { e.preventDefault(); openArmed = Date.now(); toast(T('confirm_open')); } });
+const openInput = document.getElementById('loadProj');
 openInput.onchange = e => { const f = e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => openProjectText(rd.result, f.name); rd.readAsText(f); e.target.value = ''; };
-document.getElementById('saveProj').onclick = saveProject;
+document.getElementById('saveProj').onclick = e => saveProject(e.shiftKey);
 document.getElementById('dxfBtn').onclick = exportDXF;
 document.getElementById('projName').addEventListener('input', markDirty);
 stage.addEventListener('dragover', e => e.preventDefault());
 stage.addEventListener('drop', e => {
   e.preventDefault(); const f = e.dataTransfer.files[0]; if (!f) return; const rd = new FileReader();
   if (f.type.startsWith('image/')) { const dt = new DataTransfer(); dt.items.add(f); bgFile.files = dt.files; bgFile.onchange({ target: bgFile }); return; }
-  rd.onload = () => openProjectText(rd.result, f.name); rd.readAsText(f);
+  const hp = e.dataTransfer.items && e.dataTransfer.items[0] && e.dataTransfer.items[0].getAsFileSystemHandle ? e.dataTransfer.items[0].getAsFileSystemHandle().catch(() => null) : Promise.resolve(null); // giữ file để lưu đè
+  rd.onload = async () => { const h = await hp; openProjectText(rd.result, f.name, h && h.kind === 'file' ? h : null); }; rd.readAsText(f);
 });
 let clearArmed = 0;
 document.getElementById('clearAll').onclick = e => {

@@ -46,7 +46,7 @@ function normalizeModel(m) {
   m.joints.forEach(j => { j.lock = j.lock || {}; j.slider = j.slider || null; j.slot = j.slot || null; });
   m.links.forEach(L => { L.lock = L.lock || {}; L.w = L.w || 6; if (L.kind === 'cyl' && !L.cyl) L.cyl = { min: 10, max: 30 }; });
   m.slots.forEach(s => s.w = s.w || 3);
-  m.bg = m.bg || null;
+  m.bg = m.bg || null; m.projects = Array.isArray(m.projects) ? m.projects : [];
   return m;
 }
 

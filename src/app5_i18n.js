@@ -1,7 +1,7 @@
 // ===== Song ngữ / Bilingual =====
 const I18N = {
   vi: {
-    title: 'MrT Motion Gen', subtitle: 'Mô phỏng & tổng hợp cơ cấu thanh phẳng cho đồ chơi',
+    title: 'MotionExpert', subtitle: 'Mô phỏng & tổng hợp cơ cấu thanh phẳng cho đồ chơi',
     g_edit: 'Chọn', g_mech: 'Cơ cấu', g_sketch: 'Phác thảo', g_measure: 'Đo', g_ref: 'Tham khảo',
     t_select: 'Chọn', t_link: 'Khâu', t_plate: 'Tấm', t_cyl: 'Xi lanh', t_slot: 'Rãnh', t_line: 'Đoạn', t_rect: 'Chữ nhật', t_circle: 'Tròn', t_poly: 'Đa giác',
     t_mdist: 'Khoảng cách', t_mang: 'Góc', t_bg: 'Ảnh nền', t_delete: 'Xóa',
@@ -9,7 +9,7 @@ const I18N = {
     opt_dims: 'Hiện chiều dài khâu', opt_trace: 'Hiện quỹ đạo', opt_snap: 'Bắt điểm lưới 1 mm', opt_infer: 'Gióng thẳng hàng với khớp khác',
     bg_title: 'Ảnh nền',
     bg_rot: 'Góc xoay', bg_rm: '⟳ −90°', bg_rp: '⟲ +90°', bg_fx: '⇋ Lật ngang', bg_fy: '⇵ Lật dọc', bg_reset: 'Đặt lại', bg_op: 'Độ đậm', bg_w: 'Chiều rộng', bg_lock: 'Khóa ảnh (không kéo được)', bg_show: 'Hiện ảnh', bg_replace: 'Đổi ảnh', bg_remove: 'Bỏ ảnh',
-    bgs_origin: 'Gốc tọa độ O', bgs_pivot: 'Gối {n}', bgs_joint: 'Khớp {n}', bgs_hole: 'Lỗ chốt {n}', help_btn: 'Hướng dẫn & chú thích (bật/tắt)', bg_note: 'Kéo ảnh để dời. Kéo ô vuông ở góc để đổi kích thước (Shift: giữ tâm), kéo nút tròn phía trên để xoay (Shift: bước 15°). Alt + lăn: tỉ lệ, Alt + Shift + lăn: xoay 5°. Khi kéo, góc / tâm ảnh tự bắt vào gốc tọa độ, khớp, gối, lỗ chốt (Shift: tự do; kéo góc: Alt tự do). Khóa ảnh khi đã căn xong.',
+    new_proj: 'Dự án mới', import_proj: 'Import dự án', new_tip: 'Bắt đầu dự án trống', save_tip: 'Ctrl+S: lưu đè file đang mở · Shift + bấm / Ctrl+Shift+S: lưu thành file mới', open_tip: 'Ctrl+O · mở file .xcc (lưu lại sẽ ghi đè đúng file này)', import_tip: 'Đưa toàn bộ khâu, part, khớp, motor, rãnh, mate của một dự án khác vào dự án đang mở', proj_untitled: 'Dự án', tr_ground: 'Nền (khớp, rãnh, phác thảo tự do)', tr_proj_sub: '{l} khâu · {r} biên dạng kín', toast_saved_over: 'Đã lưu đè {f}', toast_saved_file: 'Đã lưu {f}', confirm_new: 'Còn thay đổi chưa lưu — bấm lại để tạo dự án mới', toast_newproj: 'Đã tạo dự án mới', toast_imp_empty: 'Dự án này chưa có khâu nào để import', toast_imported: 'Đã import {p}: {n} khâu/part, {m} motor (đặt bên phải cơ cấu hiện có)', pj_merge: 'Gộp vào dự án hiện tại', pj_delete: 'Xóa phần đã import', toast_projdel: 'Đã xóa phần import của {p}', bgs_origin: 'Gốc tọa độ O', bgs_pivot: 'Gối {n}', bgs_joint: 'Khớp {n}', bgs_hole: 'Lỗ chốt {n}', help_btn: 'Hướng dẫn & chú thích (bật/tắt)', bg_note: 'Kéo ảnh để dời. Kéo ô vuông ở góc để đổi kích thước (Shift: giữ tâm), kéo nút tròn phía trên để xoay (Shift: bước 15°). Alt + lăn: tỉ lệ, Alt + Shift + lăn: xoay 5°. Khi kéo, góc / tâm ảnh tự bắt vào gốc tọa độ, khớp, gối, lỗ chốt (Shift: tự do; kéo góc: Alt tự do). Khóa ảnh khi đã căn xong.',
     constraints: 'Ràng buộc', constraints_note: 'Khóa giữ nguyên chiều dài khâu hoặc vị trí gối khi kéo thả và chỉnh sửa.',
     lock_pivots: 'Khóa mọi gối', lock_dims: 'Khóa mọi khâu', unlock_all: 'Mở khóa tất cả',
     save: 'Lưu dự án (.xcc)', open: 'Mở dự án', clear: 'Xóa hết', proj_name: 'Tên',
@@ -104,7 +104,7 @@ const I18N = {
     dtip_ctl: 'Đảo chiều: đổi chiều quay của motor. Giới hạn: bật = motor chỉ chạy qua lại giữa góc Đầu và Cuối; tắt = chạy toàn vùng làm việc.',
   },
   en: {
-    title: 'MrT Motion Gen', subtitle: 'Planar linkage simulation & synthesis for toy mechanisms',
+    title: 'MotionExpert', subtitle: 'Planar linkage simulation & synthesis for toy mechanisms',
     g_edit: 'Select', g_mech: 'Mechanism', g_sketch: 'Sketch', g_measure: 'Measure', g_ref: 'Reference',
     t_select: 'Select', t_link: 'Link', t_plate: 'Plate', t_cyl: 'Cylinder', t_slot: 'Slot', t_line: 'Line', t_rect: 'Rectangle', t_circle: 'Circle', t_poly: 'Polygon',
     t_mdist: 'Distance', t_mang: 'Angle', t_bg: 'Image', t_delete: 'Delete',
@@ -112,7 +112,7 @@ const I18N = {
     opt_dims: 'Show link lengths', opt_trace: 'Show paths', opt_snap: 'Snap to 1 mm grid', opt_infer: 'Align with other joints',
     bg_title: 'Background image',
     bg_rot: 'Rotation', bg_rm: '⟳ −90°', bg_rp: '⟲ +90°', bg_fx: '⇋ Flip H', bg_fy: '⇵ Flip V', bg_reset: 'Reset', bg_op: 'Opacity', bg_w: 'Width', bg_lock: 'Lock image (no dragging)', bg_show: 'Show image', bg_replace: 'Replace image', bg_remove: 'Remove image',
-    bgs_origin: 'Origin O', bgs_pivot: 'Pivot {n}', bgs_joint: 'Joint {n}', bgs_hole: 'Pin hole {n}', help_btn: 'Help & notes (toggle)', bg_note: 'Drag the image to move it. Drag a corner square to resize (Shift: keep centre), drag the round handle on top to rotate (Shift: 15° steps). Alt + wheel: scale, Alt + Shift + wheel: rotate 5°. While dragging, image corners / centre snap to the origin, joints, pivots and pin holes (Shift: free; corner drag: Alt free). Lock the image when aligned.',
+    new_proj: 'New project', import_proj: 'Import project', new_tip: 'Start an empty project', save_tip: 'Ctrl+S: overwrite the open file · Shift + click / Ctrl+Shift+S: save as a new file', open_tip: 'Ctrl+O · open an .xcc file (saving again overwrites this file)', import_tip: 'Bring every link, part, joint, motor, slot and mate of another project into the open project', proj_untitled: 'Project', tr_ground: 'Ground (free joints, slots, sketch)', tr_proj_sub: '{l} links · {r} closed profiles', toast_saved_over: 'Overwrote {f}', toast_saved_file: 'Saved {f}', confirm_new: 'Unsaved changes — click again to start a new project', toast_newproj: 'New project started', toast_imp_empty: 'That project has no links to import', toast_imported: 'Imported {p}: {n} links/parts, {m} motors (placed right of the current mechanism)', pj_merge: 'Merge into the current project', pj_delete: 'Delete the imported part', toast_projdel: 'Removed the import of {p}', bgs_origin: 'Origin O', bgs_pivot: 'Pivot {n}', bgs_joint: 'Joint {n}', bgs_hole: 'Pin hole {n}', help_btn: 'Help & notes (toggle)', bg_note: 'Drag the image to move it. Drag a corner square to resize (Shift: keep centre), drag the round handle on top to rotate (Shift: 15° steps). Alt + wheel: scale, Alt + Shift + wheel: rotate 5°. While dragging, image corners / centre snap to the origin, joints, pivots and pin holes (Shift: free; corner drag: Alt free). Lock the image when aligned.',
     constraints: 'Constraints', constraints_note: 'Locks keep a link length or pivot position fixed while you drag and edit.',
     lock_pivots: 'Lock all pivots', lock_dims: 'Lock all links', unlock_all: 'Unlock all',
     save: 'Save project (.xcc)', open: 'Open project', clear: 'Clear all', proj_name: 'Name',

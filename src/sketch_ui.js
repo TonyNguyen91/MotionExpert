@@ -815,23 +815,37 @@ function movePtTo(pid, x, y) {
   const sys = SK.compile(sk, skCtx()); const r = SK.solve(sys, { soft: [{ i: sys.vidx.get(pid + '.x'), v: tx, w: 1 }, { i: sys.vidx.get(pid + '.y'), v: ty, w: 1 }].filter(s => s.i != null) }); SK.apply(sk, sys, r.V);
   sketchChanged({ prev });
 }
-function skListGroups(group) {
-  const sk = SKM();
-  group('regions', T('grp_regions'), S.regions.filter(r => !r.usedBy).map(r => {
-    const f = r.feature, sub = (r.kind === 'c' ? `${esc(r.a.name)} ${r.op === 'union' ? '∪' : r.op === 'subtract' ? '−' : '∩'} ${esc(r.b.name)} · ` : '') + `${r.area.toFixed(1)} mm² · ` + (r.usedBy ? T('cp_used', { c: esc(r.usedBy) }) : f && getL(f.link) ? (getL(f.link).kind === 'body' ? T('cp_part', { l: esc(nameOf('l', f.link)) }) : T('reg_op_' + f.op, { l: esc(nameOf('l', f.link)) })) : T('reg_free'));
-    return rowHTML('r', r.key, `<span class="sw" style="background:${f && getL(f.link) ? linkColorVar(getL(f.link)) : 'transparent'};border:1.5px solid var(--sketch)"></span>`, r.name, sub, f ? `<span class="tag">${f.op === 'union' ? '∪' : f.op === 'subtract' ? '−' : '∩'}</span>` : '');
-  }), T('e_regions'));
-  group('sketch', T('grp_sketch'), sk.ents.map(e => {
-    const pm = SK.ptMap(sk); let dim = '';
-    if (e.type === 'line') dim = Math.hypot(pm.get(e.b).x - pm.get(e.a).x, pm.get(e.b).y - pm.get(e.a).y).toFixed(1);
-    else if (e.type === 'circle') dim = 'R' + e.r.toFixed(1); else if (e.type === 'arc') dim = 'R' + Math.hypot(pm.get(e.a).x - pm.get(e.c).x, pm.get(e.a).y - pm.get(e.c).y).toFixed(1);
-    else if (e.type === 'spline') dim = T('et_pts', { n: e.pts.length });
-    const trc = skTraceList().some(t => t.ref === e.id || SK.entPts(e).includes(t.ref));
-    const tags = (trc ? `<span class="tag">${T('tg_trace')}</span>` : '') + (e.cs ? `<span class="tag">${T('et_cs')}</span>` : '') + (e.owner ? `<span class="tag">${esc(nameOf('l', e.owner))}</span>` : '');
-    return rowHTML('e', e.id, `<span class="sw shape" style="${entDefined(e) ? '' : 'border-color:var(--sk-free)'}"></span>`, esc(entLabel(e)), dim, tags);
-  }), T('e_sketch'));
-  group('skcons', T('grp_skcons'), [...sk.cons.filter(c => c.type !== 'coinc').map(c => rowHTML('k', c.id, `<span class="sw" style="background:var(--hover);border-radius:3px;text-align:center;font-size:9px;line-height:12px">${esc(glyphText(c))}</span>`, esc(consLabel(c)), esc(consRefText(c)), '')),
-    ...sk.dims.map(d => rowHTML('d', d.id, '<span class="sw meas"></span>', T('dt_' + d.type), (d.type === 'rad' ? 'R' : d.type === 'dia' ? 'Ø' : '') + d.v.toFixed(2) + (d.type === 'ang' ? '°' : '') + (d.driven ? ' ⓡ' : ''), ''))], T('e_skcons'));
+// ----- nút cây Thành phần cho phác thảo (renderList trong app5_ui_rest.js dựng cây) -----
+function regionNode(r) {
+  const f = r.feature, sub = (r.kind === 'c' ? `${esc(r.a.name)} ${r.op === 'union' ? '∪' : r.op === 'subtract' ? '−' : '∩'} ${esc(r.b.name)} · ` : '') + `${r.area.toFixed(1)} mm² · ` + (f && getL(f.link) ? (getL(f.link).kind === 'body' ? T('cp_part', { l: esc(nameOf('l', f.link)) }) : T('reg_op_' + f.op, { l: esc(nameOf('l', f.link)) })) : T('reg_free'));
+  return { k: 'r', id: r.key, sw: `<span class="sw" style="background:${f && getL(f.link) ? linkColorVar(getL(f.link)) : 'transparent'};border:1.5px solid var(--sketch)"></span>`, name: r.name, sub, tags: f ? `<span class="tag">${f.op === 'union' ? '∪' : f.op === 'subtract' ? '−' : '∩'}</span>` : '' };
+}
+// id nét của một vùng (vùng ghép: gộp nét của hai toán hạng)
+function regionEnts(r) { return r.kind === 'c' ? [...regionEnts(r.a), ...regionEnts(r.b)] : [...(r.ents || []), ...(r.holeEnts || [])]; }
+function entNode(e, pm) {
+  let dim = '';
+  if (e.type === 'line') dim = Math.hypot(pm.get(e.b).x - pm.get(e.a).x, pm.get(e.b).y - pm.get(e.a).y).toFixed(1);
+  else if (e.type === 'circle') dim = 'R' + e.r.toFixed(1); else if (e.type === 'arc') dim = 'R' + Math.hypot(pm.get(e.a).x - pm.get(e.c).x, pm.get(e.a).y - pm.get(e.c).y).toFixed(1);
+  else if (e.type === 'spline') dim = T('et_pts', { n: e.pts.length });
+  const trc = skTraceList().some(t => t.ref === e.id || SK.entPts(e).includes(t.ref));
+  const tags = (trc ? `<span class="tag">${T('tg_trace')}</span>` : '') + (e.cs ? `<span class="tag">${T('et_cs')}</span>` : '');
+  return { k: 'e', id: e.id, sw: `<span class="sw shape" style="${entDefined(e) ? '' : 'border-color:var(--sk-free)'}"></span>`, name: esc(entLabel(e)), sub: dim, tags };
+}
+const consNode = c => ({ k: 'k', id: c.id, sw: `<span class="sw" style="background:var(--hover);border-radius:3px;text-align:center;font-size:9px;line-height:12px">${esc(glyphText(c))}</span>`, name: esc(consLabel(c)), sub: esc(consRefText(c)), tags: '' });
+const dimNode = d => ({ k: 'd', id: d.id, sw: '<span class="sw meas"></span>', name: T('dt_' + d.type), sub: (d.type === 'rad' ? 'R' : d.type === 'dia' ? 'Ø' : '') + d.v.toFixed(2) + (d.type === 'ang' ? '°' : '') + (d.driven ? ' ⓡ' : ''), tags: '' });
+// ràng buộc / kích thước theo từng nét (trực tiếp e1/e2 hoặc qua điểm của nét) → Map id nét → [nút]
+function consByEnt(sk) {
+  const out = new Map(), byPt = new Map();
+  for (const e of sk.ents) for (const p of SK.entPts(e)) { if (!byPt.has(p)) byPt.set(p, []); byPt.get(p).push(e.id); }
+  const isEnt = new Set(sk.ents.map(e => e.id));
+  const put = (c, node) => {
+    const ids = new Set();
+    for (const k of ['e1', 'e2', 'p', 'q', 'a', 'b', 'p1', 'p2', 'c']) { const v = c[k]; if (typeof v !== 'string') continue; if (isEnt.has(v)) ids.add(v); else for (const eid of byPt.get(v) || []) ids.add(eid); }
+    for (const id of ids) { if (!out.has(id)) out.set(id, []); out.get(id).push(node); }
+  };
+  for (const c of sk.cons) if (c.type !== 'coinc') put(c, consNode(c));
+  for (const d of sk.dims || []) put(d, dimNode(d));
+  return out;
 }
 
 // ----- chuyển hình cũ (v0.4) sang phác thảo -----

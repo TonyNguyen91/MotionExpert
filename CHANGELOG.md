@@ -1,0 +1,15 @@
+# Changelog — MotionExpert
+
+Đánh số x.y.z: z = sửa lỗi / tinh chỉnh nhỏ, y = thêm / sửa tính năng, x = đổi kiến trúc / dữ liệu không tương thích.
+
+## [1.2.0] — 2026-12-16
+- Đổi tên app: MrT Motion Gen → **MotionExpert** (tiêu đề, thanh tiêu đề, trường `app` trong .xcc, STEP). Tên file build giữ nguyên (`MrT-Motion-Gen.html`, `xuong-co-cau.html`, `index.html`).
+- Cây Thành phần phân cấp: Dự án (cấp 0) → Khâu / Biên dạng kín (cấp 1) → khớp, rãnh, phác thảo, mate (cấp 2) → ràng buộc / kích thước phác thảo (cấp 3); thư mục Nền và Kích thước đo ở cấp 1. Chọn trên bản vẽ tự mở nhánh chứa phần tử.
+- Lưu đè: mở file bằng Mở dự án / kéo thả rồi Lưu (Ctrl+S) ghi đè đúng file đó; Shift + Lưu / Ctrl+Shift+S = lưu thành file mới.
+- Nút Dự án mới.
+- Import dự án: đưa toàn bộ khâu, part, khớp, motor, rãnh, phác thảo, mate của file .xcc khác vào dự án đang mở (đặt bên phải cơ cấu hiện có), hiện thành nút dự án riêng ở cấp 0; menu chuột phải: Gộp vào dự án hiện tại / Xóa phần đã import.
+- Thanh icon tùy chọn hiển thị dưới ribbon (thay mục Hiển thị), tên hiện khi rê chuột; tắt bôi đen chữ giao diện.
+- Giao diện gọn: ẩn chú thích giải thích (nút ? bật lại); ảnh tham khảo bắt góc / tâm vào gốc tọa độ, khớp, gối, lỗ chốt khi kéo.
+
+## [1.1] — 2026-12-15 và trước
+- Xem `docs/HANDOFF.md` mục "Nhật ký thay đổi".

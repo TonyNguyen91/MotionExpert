@@ -334,7 +334,7 @@ function stepWriter() {
     const rep = e(`ADVANCED_BREP_SHAPE_REPRESENTATION('',(${ax(P3(0, 0, 0), Z, X)},${solids.join(',')}),${ctx})`);
     e(`SHAPE_DEFINITION_REPRESENTATION(${pds},${rep})`);
     const now = new Date().toISOString().slice(0, 19);
-    return `ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('MrT Motion Gen mechanism export'),'2;1');\nFILE_NAME('${product}.stp','${now}',(''),(''),'MrT Motion Gen','MrT Motion Gen','');\nFILE_SCHEMA(('AUTOMOTIVE_DESIGN { 1 0 10303 214 1 1 1 1 }'));\nENDSEC;\nDATA;\n${L.join('\n')}\nENDSEC;\nEND-ISO-10303-21;\n`;
+    return `ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('MotionExpert mechanism export'),'2;1');\nFILE_NAME('${product}.stp','${now}',(''),(''),'MotionExpert','MotionExpert','');\nFILE_SCHEMA(('AUTOMOTIVE_DESIGN { 1 0 10303 214 1 1 1 1 }'));\nENDSEC;\nDATA;\n${L.join('\n')}\nENDSEC;\nEND-ISO-10303-21;\n`;
   }
   return { prism, finish, count: () => solids.length };
 }

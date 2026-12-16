@@ -486,8 +486,8 @@ document.getElementById('helpBtn').onclick = () => {
 const TOOL_KEYS = Object.fromEntries(TOOLBAR.flatMap(g => g.tools).filter(t => t.id && t.k).map(t => [t.k.replace(/^Shift\+/, 'S-').toLowerCase().replace(/^s-/, 'S-'), t.id]));
 window.addEventListener('keydown', ev => {
   const k = ev.key.toLowerCase();
-  if ((ev.ctrlKey || ev.metaKey) && k === 's') { ev.preventDefault(); saveProject(); return; }
-  if ((ev.ctrlKey || ev.metaKey) && k === 'o') { ev.preventDefault(); openInput.click(); return; }
+  if ((ev.ctrlKey || ev.metaKey) && k === 's') { ev.preventDefault(); saveProject(ev.shiftKey); return; }
+  if ((ev.ctrlKey || ev.metaKey) && k === 'o') { ev.preventDefault(); openProjectDialog(); return; }
   if (ev.target.matches('input, select, textarea')) return;
   if ((ev.ctrlKey || ev.metaKey) && k === 'z') { ev.preventDefault(); ev.shiftKey ? redo() : undo(); return; }
   if ((ev.ctrlKey || ev.metaKey) && k === 'y') { ev.preventDefault(); redo(); return; }

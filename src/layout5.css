@@ -222,7 +222,21 @@ select.sel { width: 100%; border: 1px solid var(--line); background: var(--sheet
 .pgroup[data-open="false"] .ghead svg { transform: rotate(-90deg); }
 .pgroup[data-open="false"] .rows { display: none; }
 .ghead .n { font-family: var(--f-mono); font-weight: 400; margin-left: auto; }
-.prow { display: grid; grid-template-columns: 12px minmax(0, 1fr) 26px; gap: 8px; align-items: center; padding: 5px 6px 5px 14px; cursor: context-menu; }
+.prow { display: grid; grid-template-columns: 14px 12px minmax(0, 1fr) 26px; gap: 6px; align-items: center; padding: 4px 6px 4px calc(6px + var(--lv, 0) * 14px); cursor: context-menu; position: relative; }
+.prow .tcar { width: 14px; height: 18px; border: 0; padding: 0; background: transparent; color: var(--ink-2); display: grid; place-items: center; cursor: pointer; }
+.prow .tcar svg { width: 9px; height: 9px; transition: transform .15s; }
+.prow .tcar[data-open="false"] svg { transform: rotate(-90deg); }
+.prow .tcar:hover { color: var(--ink); }
+.prow .tcnt { font-family: var(--f-mono); font-size: 11px; color: var(--ink-2); text-align: right; }
+.prow.lv1 + .prow.lv0, .prow.lv2 + .prow.lv0, .prow.lv3 + .prow.lv0 { margin-top: 6px; }
+/* đường dẫn cây: vạch dọc mờ ở mỗi cấp */
+.prow:not(.lv0)::before { content: ""; position: absolute; left: calc(12px + (var(--lv) - 1) * 14px); top: 0; bottom: 0; border-left: 1px solid var(--line); }
+.prow.tproj { padding-block: 8px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.prow.tproj .nm { font-family: var(--f-display); font-size: 13px; letter-spacing: .06em; text-transform: uppercase; }
+.prow .sw.tpsw { border-radius: 2px; background: var(--ink-2); width: 12px; height: 10px; clip-path: polygon(0 0, 45% 0, 55% 20%, 100% 20%, 100% 100%, 0 100%); }
+.prow.tfold { cursor: pointer; } .prow.tfold .nm { font-weight: 600; color: var(--ink-2); font-size: 12px; }
+.prow .sw.tfsw { border-radius: 2px; border: 1.5px solid var(--ink-2); background: transparent; width: 12px; height: 10px; }
+.prow.lv2 .nm, .prow.lv3 .nm { font-weight: 500; font-size: 12.5px; } .prow.lv3 .sub { font-size: 11px; }
 .prow:hover { background: var(--hover); }
 .prow[aria-selected="true"] { background: var(--bg-sel); box-shadow: inset 3px 0 0 var(--accent); }
 .prow .sw { width: 12px; height: 12px; border-radius: 3px; }

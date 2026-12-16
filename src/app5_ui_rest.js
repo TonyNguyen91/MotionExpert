@@ -230,47 +230,95 @@ document.getElementById('popClose').onclick = closePopover;
   head.addEventListener('pointerup', () => d = null);
 })();
 
-// ===== Danh sách thành phần (dọc, lề phải) =====
+// ===== Cây thành phần (lề phải): Dự án (0) → Khâu / Biên dạng kín (1) → khớp, rãnh, phác thảo, mate (2) → ràng buộc phác thảo (3) =====
+// Dự án đã import (model.projects, L.proj / j.proj / s.proj / e.proj) là nút cấp 0 riêng; nhóm Nền và Kích thước đo là thư mục cấp 1.
 const TAG_LOCK = `<span class="tag">${LOCK_SVG(true)}`;
-function rowHTML(k, id, sw, name, sub, tags) {
-  return `<div class="prow" data-k="${k}" data-id="${id}" aria-selected="${isSel(k, id)}">${sw}<div class="main"><div class="nm">${name}${tags || ''}</div><div class="sub">${sub}</div></div><button class="rowmenu" aria-label="Menu">···</button></div>`;
+S.tree = {}; // trạng thái mở / đóng theo khóa nút (chỉ trong phiên)
+const CARET = '<svg viewBox="0 0 10 10" fill="currentColor"><path d="M1 3h8L5 8z"/></svg>';
+function treeIsOpen(n, lv) { return n.tk in S.tree ? S.tree[n.tk] : lv === 0; }
+function rowHTML(n, lv) {
+  const open = n.kids && n.kids.length ? treeIsOpen(n, lv) : null;
+  const car = open == null ? '<span></span>' : `<button class="tcar" data-t="${n.tk}" data-open="${open}" aria-label="Expand">${CARET}</button>`;
+  const cnt = n.cnt != null ? `<span class="tcnt">${n.cnt}</span>` : '<button class="rowmenu" aria-label="Menu">···</button>';
+  const sel = n.k === 'p' || n.k === 'f' ? false : isSel(n.k, n.id);
+  return `<div class="prow lv${lv}${n.k === 'p' ? ' tproj' : n.k === 'f' ? ' tfold' : ''}" data-k="${n.k}" data-id="${n.id}" style="--lv:${lv}" aria-selected="${sel}">${car}${n.sw || '<span></span>'}<div class="main"><div class="nm">${n.name}${n.tags || ''}</div>${n.sub ? `<div class="sub">${n.sub}</div>` : ''}</div>${cnt}</div>`;
+}
+function linkNode(L) {
+  const m = S.model, P = S.pos;
+  const mo = m.motors.find(x => x.link === L.id || x.cyl === L.id || (x.lin && L.joints.includes(x.lin)) || (x.mate && (m.mates.find(q => q.id === x.mate) || {}).a === L.id));
+  let sub;
+  if (L.kind === 'cyl') { const A = P[L.joints[0]], B = P[L.joints[1]]; sub = `${T('lt_cyl')} ${Math.hypot(B.x - A.x, B.y - A.y).toFixed(1)} (${L.cyl.min}–${L.cyl.max})`; }
+  else sub = linkTypeText(L) + ' · ' + linkPairs(L).slice(0, 3).map(([a, b]) => `${esc(jname(a))}${esc(jname(b))} ${Math.hypot(P[b].x - P[a].x, P[b].y - P[a].y).toFixed(1)}`).join(' · ');
+  const tags = (mo ? `<span class="tag motor">${T('tg_drive')}</span>` : '') + (lk(L).len ? TAG_LOCK + '</span>' : '') + (m.features.some(f => f.link === L.id) ? `<span class="tag">+${m.features.filter(f => f.link === L.id).length}</span>` : '') + (L.kind === 'body' && L.mat ? `<span class="tag mat">${esc(matProps(L).name)} ${matProps(L).t}</span>` : '');
+  return { k: 'l', id: L.id, sw: `<span class="sw" style="background:${linkColorVar(L)}"></span>`, name: esc(L.name), sub, tags };
+}
+function jointNode(j) {
+  const mo = motorAt(j.id), p = S.pos[j.id] || j, cls = mo ? 'motor' : j.fixed ? 'fixed' : 'round';
+  const tags = (mo ? `<span class="tag motor">${T('tg_motor')}</span>` : '') + (lk(j).pos ? TAG_LOCK + '</span>' : '') + (j.trace ? `<span class="tag">${T('tg_trace')}</span>` : '') + (j.slot ? `<span class="tag">${esc(nameOf('s', j.slot))}</span>` : '');
+  return { k: 'j', id: j.id, sw: `<span class="sw ${cls}"></span>`, name: esc(j.name), sub: `${T(jointType(j))} · <span data-c="xy">${p.x.toFixed(1)}, ${p.y.toFixed(1)}</span>`, tags };
+}
+const slotNode = s => ({ k: 's', id: s.id, sw: '<span class="sw slot"></span>', name: esc(s.name), sub: `${s.link ? T('sl_on', { l: esc(getL(s.link).name) }) : T('sl_ground')} · ${slotLen(s).toFixed(1)} × ${s.w}`, tags: '' });
+function measNode(me) {
+  const v = measValue(me), lbl = me.kind === 'dist' || me.kind === 'ang' ? me.p.map(r => r.j ? esc(jname(r.j)) : '•').join(me.kind === 'ang' ? '∠' : '–') : T('mk_' + me.kind);
+  const val = v == null ? '?' : isAngMeas(me) ? v.toFixed(1) + '°' : v.toFixed(2);
+  return { k: 'm', id: me.id, sw: '<span class="sw meas"></span>', name: esc(me.name), sub: `${lbl} = <span data-c="mv">${me.fixed ? val : '(' + val + ')'}</span>`, tags: `<span class="tag">${me.fixed ? T('tg_fixed') : T('tg_ref')}</span>` };
+}
+function buildTree() {
+  const m = S.model, sk = SKM(), pm = SK.ptMap(sk), cbe = consByEnt(sk);
+  const projs = [{ id: '', name: document.getElementById('projName').value.trim() || T('proj_untitled') }, ...(m.projects || [])];
+  const pOfL = id => { const L = getL(id); return (L && L.proj) || ''; };
+  const pOfE = e => e.owner ? pOfL(e.owner) : (e.proj || '');
+  const ent = e => { const n = entNode(e, pm); const ks = cbe.get(e.id) || []; if (ks.length) { n.kids = ks.map(k => ({ ...k })); n.tk = 'E:' + e.id; } return n; };
+  const regs = S.regions.filter(r => !r.usedBy), inReg = new Set(regs.flatMap(regionEnts));
+  const inLink = new Set(m.links.flatMap(L => L.joints));
+  return projs.map(pr => {
+    const pid = pr.id, kids = [];
+    for (const L of m.links.filter(L => (L.proj || '') === pid)) {
+      const n = linkNode(L);
+      n.kids = [...L.joints.map(getJ).filter(j => j && !j.hidden).map(jointNode), ...m.slots.filter(s => s.link === L.id).map(slotNode),
+        ...sk.ents.filter(e => e.owner === L.id && !inReg.has(e.id)).map(ent), ...(m.mates || []).filter(q => q.a === L.id || q.b === L.id).map(mateNode)];
+      n.tk = 'L:' + L.id; kids.push(n);
+    }
+    for (const r of regs) {
+      const f = r.feature, es = regionEnts(r).map(id => sk.ents.find(e => e.id === id)).filter(Boolean);
+      const rp = f && getL(f.link) ? pOfL(f.link) : es.length ? pOfE(es[0]) : '';
+      if (rp !== pid) continue;
+      const n = regionNode(r); n.kids = es.map(ent); n.tk = 'R:' + r.key; kids.push(n);
+    }
+    const gnd = [...m.joints.filter(j => !j.hidden && !inLink.has(j.id) && (j.proj || '') === pid).map(jointNode), ...m.slots.filter(s => !s.link && (s.proj || '') === pid).map(slotNode),
+      ...sk.ents.filter(e => !e.owner && !inReg.has(e.id) && (e.proj || '') === pid).map(ent)];
+    if (gnd.length) kids.push({ k: 'f', id: 'G:' + pid, tk: 'G:' + pid, name: T('tr_ground'), sw: '<span class="sw tfsw"></span>', kids: gnd, cnt: gnd.length });
+    const ms = m.measures.filter(me => (me.proj || '') === pid).map(measNode);
+    if (ms.length) kids.push({ k: 'f', id: 'M:' + pid, tk: 'M:' + pid, name: T('grp_measures'), sw: '<span class="sw meas"></span>', kids: ms, cnt: ms.length });
+    const nl = m.links.filter(L => (L.proj || '') === pid).length;
+    return { k: 'p', id: pid || '_', tk: 'P:' + pid, name: esc(pr.name), sw: '<span class="sw tpsw"></span>', sub: T('tr_proj_sub', { l: nl, r: kids.filter(n => n.k === 'r').length }), kids, cnt: '' };
+  });
+}
+// mở các nút cha của phần tử vừa chọn (chỉ khi lựa chọn đổi)
+function revealSel(roots) {
+  const key = S.sel ? S.sel.k + ':' + S.sel.id : ''; if (key === S._treeSel) return; S._treeSel = key; if (!S.sel) return;
+  const walk = (n, path) => { if (n.k === S.sel.k && n.id === S.sel.id) { path.forEach(p => S.tree[p.tk] = true); return true; } let hit = false; for (const c of n.kids || []) if (walk(c, [...path, n])) hit = true; return hit; };
+  for (const r of roots) walk(r, []);
 }
 function renderList() {
-  const m = S.model, P = S.pos; let h = '';
-  const group = (key, title, items, empty) => {
-    h += `<div class="pgroup" data-g="${key}" data-open="${S.groups[key]}"><button class="ghead"><svg viewBox="0 0 10 10" fill="currentColor"><path d="M1 3h8L5 8z"/></svg>${title}<span class="n">${items.length}</span></button><div class="rows">`;
-    h += items.length ? items.join('') : `<div class="emptyrow">${empty}</div>`; h += '</div></div>';
-  };
-  group('links', T('grp_links'), m.links.map(L => {
-    const mo = m.motors.find(x => x.link === L.id || x.cyl === L.id || (x.lin && L.joints.includes(x.lin)) || (x.mate && (m.mates.find(q => q.id === x.mate) || {}).a === L.id));
-    let sub;
-    if (L.kind === 'cyl') { const A = P[L.joints[0]], B = P[L.joints[1]]; sub = `${T('lt_cyl')} ${Math.hypot(B.x - A.x, B.y - A.y).toFixed(1)} (${L.cyl.min}–${L.cyl.max})`; }
-    else sub = linkTypeText(L) + ' · ' + linkPairs(L).slice(0, 3).map(([a, b]) => `${esc(jname(a))}${esc(jname(b))} ${Math.hypot(P[b].x - P[a].x, P[b].y - P[a].y).toFixed(1)}`).join(' · ');
-    const tags = (mo ? `<span class="tag motor">${T('tg_drive')}</span>` : '') + (lk(L).len ? TAG_LOCK + '</span>' : '') + (m.features.some(f => f.link === L.id) ? `<span class="tag">+${m.features.filter(f => f.link === L.id).length}</span>` : '') + (L.kind === 'body' && L.mat ? `<span class="tag mat">${esc(matProps(L).name)} ${matProps(L).t}</span>` : '');
-    return rowHTML('l', L.id, `<span class="sw" style="background:${linkColorVar(L)}"></span>`, esc(L.name), sub, tags);
-  }), T('e_links'));
-  group('joints', T('grp_joints'), m.joints.filter(j => !j.hidden).map(j => {
-    const mo = motorAt(j.id), p = P[j.id] || j;
-    const cls = mo ? 'motor' : j.fixed ? 'fixed' : 'round';
-    const tags = (mo ? `<span class="tag motor">${T('tg_motor')}</span>` : '') + (lk(j).pos ? TAG_LOCK + '</span>' : '') + (j.trace ? `<span class="tag">${T('tg_trace')}</span>` : '') + (j.slot ? `<span class="tag">${esc(nameOf('s', j.slot))}</span>` : '');
-    return rowHTML('j', j.id, `<span class="sw ${cls}"></span>`, esc(j.name), `${T(jointType(j))} · <span data-c="xy">${p.x.toFixed(1)}, ${p.y.toFixed(1)}</span>`, tags);
-  }), T('e_joints'));
-  group('slots', T('grp_slots'), m.slots.map(s => rowHTML('s', s.id, '<span class="sw slot"></span>', esc(s.name), `${s.link ? T('sl_on', { l: esc(getL(s.link).name) }) : T('sl_ground')} · ${slotLen(s).toFixed(1)} × ${s.w}`, '')), T('e_slots'));
-  skListGroups(group);
-  mateListGroup(group);
-  group('measures', T('grp_measures'), m.measures.map(me => {
-    const v = measValue(me), lbl = me.kind === 'dist' || me.kind === 'ang' ? me.p.map(r => r.j ? esc(jname(r.j)) : '•').join(me.kind === 'ang' ? '∠' : '–') : T('mk_' + me.kind);
-    const val = v == null ? '?' : isAngMeas(me) ? v.toFixed(1) + '°' : v.toFixed(2);
-    return rowHTML('m', me.id, '<span class="sw meas"></span>', esc(me.name), `${lbl} = <span data-c="mv">${me.fixed ? val : '(' + val + ')'}</span>`, `<span class="tag">${me.fixed ? T('tg_fixed') : T('tg_ref')}</span>`);
-  }), T('e_measures'));
+  const roots = buildTree(); revealSel(roots); let h = '';
+  const emit = (n, lv) => { h += rowHTML(n, lv); if (n.kids && n.kids.length && treeIsOpen(n, lv)) for (const c of n.kids) emit(c, lv + 1); };
+  roots.forEach(r => emit(r, 0));
   const list = document.getElementById('plist'); list.innerHTML = h;
-  list.querySelectorAll('.ghead').forEach(b => b.onclick = () => { const g = b.parentElement.dataset.g; S.groups[g] = !S.groups[g]; b.parentElement.dataset.open = S.groups[g]; });
+  list.querySelectorAll('.tcar').forEach(b => b.onclick = e => { e.stopPropagation(); const t = b.dataset.t, lv = +b.parentElement.style.getPropertyValue('--lv'); S.tree[t] = !(t in S.tree ? S.tree[t] : lv === 0); renderList(); });
   list.querySelectorAll('.prow').forEach(r => {
     const hh = { k: r.dataset.k, id: r.dataset.id };
-    r.onclick = e => { if (e.target.closest('.rowmenu')) return; S.sel = hh; renderList(); renderProps(); draw(); };
+    if (hh.k === 'f') { r.onclick = () => { const b = r.querySelector('.tcar'); if (b) b.click(); }; return; }
+    if (hh.k === 'p') { // bấm dòng dự án: chọn mọi khâu / part của dự án (để dời, căn chỉnh…)
+      const pid = hh.id === '_' ? '' : hh.id;
+      r.onclick = () => { const ls = S.model.links.filter(L => (L.proj || '') === pid); S.msel = ls.map(L => ({ k: 'l', id: L.id })); S.sel = S.msel[0] || null; S._treeSel = S.sel ? 'l:' + S.sel.id : ''; renderList(); renderProps(); draw(); };
+      r.oncontextmenu = e => { e.preventDefault(); if (pid) openProjMenu(pid, e.clientX, e.clientY); };
+      return;
+    }
+    r.onclick = e => { if (e.target.closest('.rowmenu')) return; S.sel = hh; S._treeSel = hh.k + ':' + hh.id; renderList(); renderProps(); draw(); };
     r.oncontextmenu = e => { e.preventDefault(); S.sel = hh; renderList(); renderProps(); draw(); openMenu(hh, e.clientX, e.clientY); };
     r.onmouseenter = () => { S.hover = hh; draw(); }; r.onmouseleave = () => { S.hover = null; draw(); };
-    r.querySelector('.rowmenu').onclick = e => { e.stopPropagation(); S.sel = hh; renderList(); renderProps(); draw(); const rr = e.target.getBoundingClientRect(); openMenu(hh, rr.left - 240, rr.bottom + 4); };
+    const rm = r.querySelector('.rowmenu'); if (rm) rm.onclick = e => { e.stopPropagation(); S.sel = hh; renderList(); renderProps(); draw(); const rr = e.target.getBoundingClientRect(); openMenu(hh, rr.left - 240, rr.bottom + 4); };
   });
 }
 function highlightRow() { document.querySelectorAll('.prow').forEach(r => r.style.background = S.hover && r.dataset.k === S.hover.k && r.dataset.id === S.hover.id ? 'var(--hover)' : ''); }

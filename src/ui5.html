@@ -1,4 +1,4 @@
-<title>MrT Motion Gen</title>
+<title>MotionExpert</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /*STYLE*/
@@ -6,13 +6,13 @@
 
 <div class="app">
   <header>
-    <div class="brand"><h1 data-i="title">MrT Motion Gen</h1><span data-i="subtitle">Mô phỏng cơ cấu thanh phẳng cho đồ chơi</span></div>
-    <span class="ver" id="appVer">v1.1</span>
+    <div class="brand"><h1 data-i="title">MotionExpert</h1><span data-i="subtitle">Mô phỏng cơ cấu thanh phẳng cho đồ chơi</span></div>
+    <span class="ver" id="appVer">v1.2.0</span>
     <div class="projbar" role="group" aria-label="Dự án">
       <span class="pb-label" data-i="file">Dự án</span>
       <div class="projname"><label for="projName" class="kbd" data-i="proj_name">Tên</label><input type="text" id="projName" value="co-cau-moi" maxlength="60"><span class="dirty" id="dirty" hidden title="*"></span></div>
-      <div class="pb-btns"><button class="btn" id="saveProj" data-i="save">Lưu dự án (.xcc)</button><label class="btn" for="loadProj" data-i="open">Mở dự án</label><input type="file" id="loadProj" accept=".xcc,.json" hidden><button class="btn" id="dxfBtn" data-i="dxf_btn">Xuất DXF (Onshape)</button><button class="btn danger" id="clearAll" data-i="clear">Xóa hết</button></div>
-      <span class="kbd pb-keys" title="Ctrl+S · Ctrl+O">Ctrl+S · Ctrl+O</span>
+      <div class="pb-btns"><button class="btn" id="newProj" data-ti="new_tip" data-i="new_proj">Dự án mới</button><button class="btn" id="saveProj" data-ti="save_tip" data-i="save">Lưu dự án (.xcc)</button><button class="btn" id="openProj" data-ti="open_tip" data-i="open">Mở dự án</button><input type="file" id="loadProj" accept=".xcc,.json" hidden><button class="btn" id="importProj" data-ti="import_tip" data-i="import_proj">Import dự án</button><input type="file" id="importFile" accept=".xcc,.json" hidden><button class="btn" id="dxfBtn" data-i="dxf_btn">Xuất DXF (Onshape)</button><button class="btn danger" id="clearAll" data-i="clear">Xóa hết</button></div>
+      
     </div>
     <div class="spacer"></div>
     <button class="iconbtn" id="undo" aria-label="Undo" title="Ctrl+Z"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 3L2 6l3 3"/><path d="M2 6h7.5a4 4 0 0 1 0 8H6"/></svg></button>
