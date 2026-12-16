@@ -12,7 +12,7 @@ function holeSolve(jid, target, start) {
   const hold = new Set(); holeHosts(jid).forEach(L => L.joints.forEach(id => { if (id !== jid) hold.add(id); }));
   const vars = movingVars(S.model).filter(id => id !== jid && !hold.has(id)); vars.push(jid);
   const cons = compile(S.model, { measures: true }).filter(c => !(c.t === 'rl' && c.a === jid) &&
-    ((c.t === 'd' && (c.measure || c.mate || lk(getL(c.link)).len)) || c.t === 'rl' || c.t === 's' || c.t === 'ls' || c.t === 'pa' || c.t === 'tl'));
+    ((c.t === 'd' && (c.measure || c.mate || lk(getL(c.link)).len)) || (c.t === 'rl' && (!c.near || lk(getL(c.link)).len)) || c.t === 's' || c.t === 'ls' || c.t === 'pa' || c.t === 'tl'));
   const soft = [{ id: jid, x: target.x, y: target.y, w: 1 }];
   for (const id of vars) if (id !== jid) soft.push({ id, x: start[id].x, y: start[id].y, w: 0.02 });
   const st = { ...start, [jid]: { x: target.x, y: target.y } };

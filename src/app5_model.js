@@ -252,7 +252,7 @@ function withBackup(fn) {
 function dragSolveMulti(targets, start) {
   const vars = movingVars(S.model).slice();
   const cons = compile(S.model, { measures: true }).filter(c =>
-    (c.t === 'd' && (c.measure || c.mate || lk(getL(c.link)).len || (getL(c.link) || {}).kind === 'body')) || c.t === 'rl' || c.t === 's' || c.t === 'ls' || c.t === 'pa' || c.t === 'tl');
+    (c.t === 'd' && (c.measure || c.mate || lk(getL(c.link)).len || (getL(c.link) || {}).kind === 'body')) || (c.t === 'rl' && (!c.near || lk(getL(c.link)).len)) || c.t === 's' || c.t === 'ls' || c.t === 'pa' || c.t === 'tl');
   const soft = []; for (const id in targets) soft.push({ id, x: targets[id].x, y: targets[id].y, w: 1 });
   for (const id of vars) if (!targets[id]) soft.push({ id, x: start[id].x, y: start[id].y, w: 0.02 });
   return solveLM(cons, start, { vars, hardW: 100, soft, motors: false, maxIter: 80 }).pos;
@@ -261,7 +261,7 @@ function dragSolve(jid, target, start) {
   const j = getJ(jid), vars = movingVars(S.model).slice();
   if (j.fixed) vars.push(jid);
   const cons = compile(S.model, { measures: true }).filter(c =>
-    (c.t === 'd' && (c.measure || c.mate || lk(getL(c.link)).len)) || c.t === 'rl' || c.t === 's' || c.t === 'ls' || c.t === 'pa' || c.t === 'tl');
+    (c.t === 'd' && (c.measure || c.mate || lk(getL(c.link)).len)) || (c.t === 'rl' && (!c.near || lk(getL(c.link)).len)) || c.t === 's' || c.t === 'ls' || c.t === 'pa' || c.t === 'tl');
   const soft = [{ id: jid, x: target.x, y: target.y, w: 1 }];
   for (const id of vars) if (id !== jid) soft.push({ id, x: start[id].x, y: start[id].y, w: 0.02 });
   return solveLM(cons, start, { vars, hardW: 100, soft, motors: false, maxIter: 80 }).pos;
@@ -327,6 +327,7 @@ function attachSlot(jid, sid, toastIt) {
   const cons = compile(S.model, { measures: true }).map(c => c);
   const D0 = designMap(S.model); D0[jid] = old;
   for (const c of cons) if (c.t === 'd' && (c.a === jid || c.b === jid)) c.L = Math.hypot(D0[c.b].x - D0[c.a].x, D0[c.b].y - D0[c.a].y);
+  for (const c of cons) if (c.t === 'rl' && [c.a, c.f0, c.f1].includes(jid)) c.sa = toLocal(frameOf({ joints: [c.f0, c.f1] }, D0), D0[c.a]);
   reassemble(cons);
   if (toastIt) toast(T('toast_slotted', { j: j.name, s: sl.name }));
   rebuild();

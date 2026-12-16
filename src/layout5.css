@@ -320,6 +320,8 @@ select.sel { width: 100%; border: 1px solid var(--line); background: var(--sheet
 
 .exmenu { position: fixed; z-index: 55; width: 360px; max-width: calc(100vw - 16px); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px; box-shadow: 0 10px 30px rgba(10, 20, 30, .18); }
 .exmenu .exhead { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); padding: 0 2px 8px; }
+.exmenu { width: 540px; max-height: calc(100vh - 120px); overflow-y: auto; }
+.exmenu .presets { grid-template-columns: repeat(3, 1fr); }
 .exmenu .preset:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 /* bảng thông số điểm vết */

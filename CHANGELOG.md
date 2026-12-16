@@ -2,6 +2,10 @@
 
 Đánh số x.y.z: z = sửa lỗi / tinh chỉnh nhỏ, y = thêm / sửa tính năng, x = đổi kiến trúc / dữ liệu không tương thích.
 
+## [2.2.0] — 2026-12-16
+- Cơ cấu mẫu: thêm 10 cơ cấu kinh điển — Roberts (thẳng gần đúng), Scott Russell (thẳng tuyệt đối, con trượt), Evans “châu chấu”, Hart (thẳng tuyệt đối 4 thanh), ách Scotland, Whitworth (về nhanh), pantograph 2:1, khuỷu ép (toggle), hình thang lái Ackermann, bàn nâng cắt kéo (xi lanh). Menu Cơ cấu mẫu 3 cột, cuộn khi màn hình thấp.
+- Bộ giải: khớp thứ 3+ của khâu thường nằm gần thẳng hàng với 2 khớp đầu (điểm giữa thanh) nay gắn cứng trong khung khâu thay vì 2 khoảng cách — trước đây điểm trôi ngang (Hart lệch 0.2 mm khỏi đường thẳng, nay 0.000). Kéo khớp ở chế độ thiết kế vẫn như cũ.
+
 ## [2.1.1] — 2026-12-16
 - Mặc định khi mở app (theo người dùng chọn): TẮT kích thước khâu, phác thảo, thông tin tiếp xúc, vạch vị trí biên / điểm chết trên thanh θ; BẬT quỹ đạo, ký hiệu ràng buộc, bắt điểm, suy luận, va chạm, vật lý, động lực học khi có motor. File .xcc có lưu tùy chọn vẫn dùng tùy chọn của file.
 

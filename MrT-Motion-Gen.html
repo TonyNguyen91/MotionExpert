@@ -513,6 +513,8 @@ select.sel { width: 100%; border: 1px solid var(--line); background: var(--sheet
 
 .exmenu { position: fixed; z-index: 55; width: 360px; max-width: calc(100vw - 16px); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px; box-shadow: 0 10px 30px rgba(10, 20, 30, .18); }
 .exmenu .exhead { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); padding: 0 2px 8px; }
+.exmenu { width: 540px; max-height: calc(100vh - 120px); overflow-y: auto; }
+.exmenu .presets { grid-template-columns: repeat(3, 1fr); }
 .exmenu .preset:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 /* bảng thông số điểm vết */
@@ -801,7 +803,7 @@ input[readonly] { background: color-mix(in srgb, var(--field) 60%, var(--card));
 
 <div class="app">
   <header>
-    <div class="brand"><h1 data-i="title">MotionExpert</h1><span class="ver" id="appVer">v2.1.1</span></div>
+    <div class="brand"><h1 data-i="title">MotionExpert</h1><span class="ver" id="appVer">v2.2.0</span></div>
     <div class="htabs" role="tablist"><span class="htab" role="tab" aria-selected="true" data-i="home_tab">Home</span></div>
     <div class="spacer"></div>
     <div class="projbar" role="group" aria-label="Dự án">
@@ -1256,8 +1258,16 @@ function compile(model, opts = {}) {
       for (const k of L.joints.slice(2)) if (!(fixed.has(a) && fixed.has(b) && fixed.has(k))) cons.push({ t: 'rl', a: k, f0: a, f1: b, sa: toLocal(fD, D[k]), link: L.id });
       continue;
     }
+    // khâu thường ≥ 3 khớp: khớp gần THẲNG HÀNG với (j0, j1) (vd. điểm giữa thanh — Watt, Hart, pantograph) → tam giác suy biến,
+    // 2 ràng buộc khoảng cách để điểm trôi ngang ~√ε (Hart lệch 0.2 mm) → gắn cứng 'rl' trong khung (j0, j1) như part
+    const nearLine = new Set();
+    if (!isCyl(L) && L.joints.length >= 3) {
+      const [a, b] = L.joints, fD = frameOf(L, D), base = Math.hypot(D[b].x - D[a].x, D[b].y - D[a].y);
+      for (const k of L.joints.slice(2)) { const l = toLocal(fD, D[k]); if (Math.abs(l.v) < Math.max(0.05 * base, 0.5)) { nearLine.add(k); if (!(fixed.has(a) && fixed.has(b) && fixed.has(k))) cons.push({ t: 'rl', a: k, f0: a, f1: b, sa: l, link: L.id, near: true }); } }
+    }
     for (const [a, b] of rigidPairs(L)) {
       if (fixed.has(a) && fixed.has(b)) continue;
+      if (nearLine.has(b)) continue;
       cons.push({ t: 'd', a, b, L: Math.hypot(D[b].x - D[a].x, D[b].y - D[a].y), link: L.id });
     }
   }
@@ -2246,7 +2256,7 @@ const I18N = {
     save: 'Lưu dự án (.xcc)', open: 'Mở dự án', clear: 'Xóa hết', proj_name: 'Tên',
     file_note: 'File .xcc lưu toàn bộ khâu, khớp, rãnh, hình vẽ, kích thước đo, motor và ảnh nền.',
     speed: 'Tốc độ',
-    p_fourbar: 'Bốn khâu + điểm vẽ', p_slider: 'Tay quay – con trượt', p_wings: 'Cánh vỗ đối xứng', p_jansen: 'Chân robot Jansen', p_quick: 'Chốt trượt trong rãnh', p_pump: 'Xi lanh đẩy cần', p_iris: 'Màn chập iris', p_watt: 'Watt – thẳng gần đúng (Scotland)', p_chebyshev: 'Chebyshev – đường thẳng (Nga)', p_hoeckens: 'Hoeckens – chân bước (Đức)', p_peaucellier: 'Peaucellier–Lipkin – thẳng tuyệt đối (Pháp)', pd_watt: 'James Watt, 1784: hai cần lắc bằng nhau, điểm giữa thanh truyền vạch đường gần thẳng — dẫn hướng piston máy hơi nước.', pd_chebyshev: 'Pafnuty Chebyshev: tỉ lệ nền 2 · cần lắc 2,5 · thanh truyền 1, điểm giữa đi gần thẳng ngang.', pd_hoeckens: 'Karl Hoeckens (họ hàng với Lambda của Chebyshev): tỉ lệ 1 : 2 : 2,5 : 2,5, điểm cuối vạch chữ D có đoạn thẳng — chân robot đi bộ.', pd_jansen: 'Theo Jansen (Hà Lan): chân Strandbeest với các “số thánh” 11 thanh.', pd_peaucellier: 'Peaucellier (Pháp, 1864) – Lipkin (Litva): phép nghịch đảo hình học, cơ cấu phẳng đầu tiên vạch đường thẳng tuyệt đối.',
+    p_roberts: 'Roberts – thẳng gần đúng (Anh)', p_scott: 'Scott Russell – thẳng tuyệt đối (Scotland)', p_evans: 'Evans – “châu chấu” (Mỹ)', p_hart: 'Hart – thẳng tuyệt đối 4 thanh (Anh)', p_scotch: 'Ách Scotland (Scotch yoke)', p_whitworth: 'Whitworth – về nhanh (Anh)', p_pantograph: 'Pantograph – thước vẽ truyền (Đức)', p_toggle: 'Khuỷu ép (toggle)', p_ackermann: 'Hình thang lái Ackermann', p_scissor: 'Bàn nâng cắt kéo', pd_roberts: 'Richard Roberts, 1860: nền 2a, hai cần lắc bằng nhau, tam giác cân trên thanh truyền — đỉnh P chạy gần thẳng trên đường nền.', pd_scott: 'John Scott Russell: OA = AB = AP, B trượt ngang → P chạy thẳng đứng tuyệt đối (khoảng 0–70°, qua 90° là điểm suy biến).', pd_evans: 'Oliver Evans, ~1800, máy hơi nước “châu chấu”: như Scott Russell nhưng con trượt thay bằng cần lắc dài — chỉ toàn khớp xoay, P gần thẳng.', pd_hart: 'Harry Hart, 1874: hình bình hành chéo, O–P–Q luôn thẳng hàng và OP·OQ không đổi → Q chạy thẳng tuyệt đối, chỉ cần 4 thanh (Peaucellier cần 6).', pd_scotch: 'Chốt tay quay chạy trong rãnh đứng của khung ách trượt ngang → hành trình hình sin thuần, dùng cho bơm, van, đồ chơi gật gù.', pd_whitworth: 'Joseph Whitworth: tâm cần rãnh nằm trong vòng tay quay → cần quay đủ vòng nhưng không đều → hành trình về nhanh của máy bào.', pd_pantograph: 'Christoph Scheiner, 1603: hình bình hành tỉ lệ 2:1 — F đi đường nào thì P vẽ lại đúng hình đó gấp đôi.', pd_toggle: 'Hai thanh QB–BC gần thẳng hàng ở cuối hành trình → đầu ép C chậm lại, lực ép khuếch đại rất lớn (máy dập, kẹp nhanh).', pd_ackermann: 'Ackermann – Lankensperger, 1817: đường kéo dài hai tay đòn gặp nhau ở tâm cầu sau → bánh phía trong đánh lái nhiều hơn bánh ngoài.', pd_scissor: 'Bàn nâng cắt kéo 2 tầng: chân A cố định, chân B trượt, xi lanh đẩy chốt giữa → mặt bàn đi lên thẳng đứng.', p_fourbar: 'Bốn khâu + điểm vẽ', p_slider: 'Tay quay – con trượt', p_wings: 'Cánh vỗ đối xứng', p_jansen: 'Chân robot Jansen', p_quick: 'Chốt trượt trong rãnh', p_pump: 'Xi lanh đẩy cần', p_iris: 'Màn chập iris', p_watt: 'Watt – thẳng gần đúng (Scotland)', p_chebyshev: 'Chebyshev – đường thẳng (Nga)', p_hoeckens: 'Hoeckens – chân bước (Đức)', p_peaucellier: 'Peaucellier–Lipkin – thẳng tuyệt đối (Pháp)', pd_watt: 'James Watt, 1784: hai cần lắc bằng nhau, điểm giữa thanh truyền vạch đường gần thẳng — dẫn hướng piston máy hơi nước.', pd_chebyshev: 'Pafnuty Chebyshev: tỉ lệ nền 2 · cần lắc 2,5 · thanh truyền 1, điểm giữa đi gần thẳng ngang.', pd_hoeckens: 'Karl Hoeckens (họ hàng với Lambda của Chebyshev): tỉ lệ 1 : 2 : 2,5 : 2,5, điểm cuối vạch chữ D có đoạn thẳng — chân robot đi bộ.', pd_jansen: 'Theo Jansen (Hà Lan): chân Strandbeest với các “số thánh” 11 thanh.', pd_peaucellier: 'Peaucellier (Pháp, 1864) – Lipkin (Litva): phép nghịch đảo hình học, cơ cấu phẳng đầu tiên vạch đường thẳng tuyệt đối.',
     grp_links: 'Khâu', grp_joints: 'Khớp', grp_slots: 'Rãnh', grp_shapes: 'Hình phác thảo', grp_measures: 'Kích thước đo',
     e_links: 'Chưa có khâu. Chọn công cụ Khâu rồi bấm hai điểm.', e_joints: 'Chưa có khớp.', e_slots: 'Chưa có rãnh.', e_shapes: 'Chưa có hình.', e_measures: 'Chưa có kích thước đo.',
     jt_fixed: 'Gối cố định', jt_motor: 'Gối + motor', jt_pin: 'Khớp quay', jt_slider: 'Con trượt', jt_path: 'Chạy theo đường', jt_slot: 'Chốt trong rãnh', jt_free: 'Khớp đầu khâu',
@@ -2349,7 +2359,7 @@ const I18N = {
     save: 'Save project (.xcc)', open: 'Open project', clear: 'Clear all', proj_name: 'Name',
     file_note: 'An .xcc file stores every link, joint, slot, sketch, measurement, motor and the background image.',
     speed: 'Speed',
-    p_fourbar: 'Four-bar + tracer', p_slider: 'Crank–slider', p_wings: 'Flapping wings', p_jansen: 'Jansen walker leg', p_quick: 'Pin in slot', p_pump: 'Cylinder-driven arm', p_iris: 'Iris diaphragm', p_watt: 'Watt straight-line (Scotland)', p_chebyshev: 'Chebyshev straight-line (Russia)', p_hoeckens: 'Hoeckens walker (Germany)', p_peaucellier: 'Peaucellier–Lipkin exact line (France)', pd_watt: 'James Watt, 1784: two equal rockers; the coupler midpoint traces a near-straight line — guided steam-engine pistons.', pd_chebyshev: 'Pafnuty Chebyshev: ground 2 · crossed rockers 2.5 · coupler 1; the midpoint moves almost straight.', pd_hoeckens: 'Karl Hoeckens (cognate of Chebyshev’s Lambda): ratios 1 : 2 : 2.5 : 2.5; the end point traces a D with a long straight run — walking robots.', pd_jansen: 'Theo Jansen (Netherlands): the Strandbeest leg with its 11 “holy numbers”.', pd_peaucellier: 'Peaucellier (France, 1864) – Lipkin (Lithuania): geometric inversion; the first planar linkage to draw an exact straight line.',
+    p_roberts: 'Roberts straight-line (England)', p_scott: 'Scott Russell exact line (Scotland)', p_evans: 'Evans “grasshopper” (USA)', p_hart: 'Hart exact line, 4 bars (England)', p_scotch: 'Scotch yoke', p_whitworth: 'Whitworth quick return (England)', p_pantograph: 'Pantograph (Germany)', p_toggle: 'Toggle press', p_ackermann: 'Ackermann steering', p_scissor: 'Scissor lift', pd_roberts: 'Richard Roberts, 1860: ground 2a, two equal rockers, isosceles coupler triangle — apex P runs nearly straight along the ground line.', pd_scott: 'John Scott Russell: OA = AB = AP with B sliding horizontally → P moves on an exact vertical line (0–70°; 90° is a singular position).', pd_evans: 'Oliver Evans, c. 1800, “grasshopper” beam engine: Scott Russell with the slider replaced by a long rocker — all revolute joints, P nearly straight.', pd_hart: 'Harry Hart, 1874: crossed parallelogram; O–P–Q stay collinear with OP·OQ constant → Q moves on an exact straight line with only 4 bars (Peaucellier needs 6).', pd_scotch: 'The crank pin runs in a vertical slot of a sliding yoke → pure sinusoidal stroke; used in pumps, valves and nodding toys.', pd_whitworth: 'Joseph Whitworth: the slotted lever pivots inside the crank circle → it turns fully but unevenly → quick return stroke of a shaper.', pd_pantograph: 'Christoph Scheiner, 1603: 2:1 parallelogram — whatever path F follows, P redraws it twice as large.', pd_toggle: 'Links QB–BC become nearly collinear at the end of the stroke → ram C slows down and the force is hugely amplified (presses, toggle clamps).', pd_ackermann: 'Ackermann – Lankensperger, 1817: the steering arm lines meet at the rear axle centre → the inner wheel steers more than the outer one.', pd_scissor: 'Two-stage scissor lift: foot A pinned, foot B sliding, a cylinder pushes the centre pin → the table rises vertically.', p_fourbar: 'Four-bar + tracer', p_slider: 'Crank–slider', p_wings: 'Flapping wings', p_jansen: 'Jansen walker leg', p_quick: 'Pin in slot', p_pump: 'Cylinder-driven arm', p_iris: 'Iris diaphragm', p_watt: 'Watt straight-line (Scotland)', p_chebyshev: 'Chebyshev straight-line (Russia)', p_hoeckens: 'Hoeckens walker (Germany)', p_peaucellier: 'Peaucellier–Lipkin exact line (France)', pd_watt: 'James Watt, 1784: two equal rockers; the coupler midpoint traces a near-straight line — guided steam-engine pistons.', pd_chebyshev: 'Pafnuty Chebyshev: ground 2 · crossed rockers 2.5 · coupler 1; the midpoint moves almost straight.', pd_hoeckens: 'Karl Hoeckens (cognate of Chebyshev’s Lambda): ratios 1 : 2 : 2.5 : 2.5; the end point traces a D with a long straight run — walking robots.', pd_jansen: 'Theo Jansen (Netherlands): the Strandbeest leg with its 11 “holy numbers”.', pd_peaucellier: 'Peaucellier (France, 1864) – Lipkin (Lithuania): geometric inversion; the first planar linkage to draw an exact straight line.',
     grp_links: 'Links', grp_joints: 'Joints', grp_slots: 'Slots', grp_shapes: 'Sketch shapes', grp_measures: 'Measurements',
     e_links: 'No links yet. Pick the Link tool and click two points.', e_joints: 'No joints yet.', e_slots: 'No slots yet.', e_shapes: 'No shapes yet.', e_measures: 'No measurements yet.',
     jt_fixed: 'Fixed pivot', jt_motor: 'Pivot + motor', jt_pin: 'Pin joint', jt_slider: 'Slider', jt_path: 'On path', jt_slot: 'Pin in slot', jt_free: 'Link end',
@@ -2821,7 +2831,7 @@ function withBackup(fn) {
 function dragSolveMulti(targets, start) {
   const vars = movingVars(S.model).slice();
   const cons = compile(S.model, { measures: true }).filter(c =>
-    (c.t === 'd' && (c.measure || c.mate || lk(getL(c.link)).len || (getL(c.link) || {}).kind === 'body')) || c.t === 'rl' || c.t === 's' || c.t === 'ls' || c.t === 'pa' || c.t === 'tl');
+    (c.t === 'd' && (c.measure || c.mate || lk(getL(c.link)).len || (getL(c.link) || {}).kind === 'body')) || (c.t === 'rl' && (!c.near || lk(getL(c.link)).len)) || c.t === 's' || c.t === 'ls' || c.t === 'pa' || c.t === 'tl');
   const soft = []; for (const id in targets) soft.push({ id, x: targets[id].x, y: targets[id].y, w: 1 });
   for (const id of vars) if (!targets[id]) soft.push({ id, x: start[id].x, y: start[id].y, w: 0.02 });
   return solveLM(cons, start, { vars, hardW: 100, soft, motors: false, maxIter: 80 }).pos;
@@ -2830,7 +2840,7 @@ function dragSolve(jid, target, start) {
   const j = getJ(jid), vars = movingVars(S.model).slice();
   if (j.fixed) vars.push(jid);
   const cons = compile(S.model, { measures: true }).filter(c =>
-    (c.t === 'd' && (c.measure || c.mate || lk(getL(c.link)).len)) || c.t === 'rl' || c.t === 's' || c.t === 'ls' || c.t === 'pa' || c.t === 'tl');
+    (c.t === 'd' && (c.measure || c.mate || lk(getL(c.link)).len)) || (c.t === 'rl' && (!c.near || lk(getL(c.link)).len)) || c.t === 's' || c.t === 'ls' || c.t === 'pa' || c.t === 'tl');
   const soft = [{ id: jid, x: target.x, y: target.y, w: 1 }];
   for (const id of vars) if (id !== jid) soft.push({ id, x: start[id].x, y: start[id].y, w: 0.02 });
   return solveLM(cons, start, { vars, hardW: 100, soft, motors: false, maxIter: 80 }).pos;
@@ -2896,6 +2906,7 @@ function attachSlot(jid, sid, toastIt) {
   const cons = compile(S.model, { measures: true }).map(c => c);
   const D0 = designMap(S.model); D0[jid] = old;
   for (const c of cons) if (c.t === 'd' && (c.a === jid || c.b === jid)) c.L = Math.hypot(D0[c.b].x - D0[c.a].x, D0[c.b].y - D0[c.a].y);
+  for (const c of cons) if (c.t === 'rl' && [c.a, c.f0, c.f1].includes(jid)) c.sa = toLocal(frameOf({ joints: [c.f0, c.f1] }, D0), D0[c.a]);
   reassemble(cons);
   if (toastIt) toast(T('toast_slotted', { j: j.name, s: sl.name }));
   rebuild();
@@ -8009,7 +8020,7 @@ function holeSolve(jid, target, start) {
   const hold = new Set(); holeHosts(jid).forEach(L => L.joints.forEach(id => { if (id !== jid) hold.add(id); }));
   const vars = movingVars(S.model).filter(id => id !== jid && !hold.has(id)); vars.push(jid);
   const cons = compile(S.model, { measures: true }).filter(c => !(c.t === 'rl' && c.a === jid) &&
-    ((c.t === 'd' && (c.measure || c.mate || lk(getL(c.link)).len)) || c.t === 'rl' || c.t === 's' || c.t === 'ls' || c.t === 'pa' || c.t === 'tl'));
+    ((c.t === 'd' && (c.measure || c.mate || lk(getL(c.link)).len)) || (c.t === 'rl' && (!c.near || lk(getL(c.link)).len)) || c.t === 's' || c.t === 'ls' || c.t === 'pa' || c.t === 'tl'));
   const soft = [{ id: jid, x: target.x, y: target.y, w: 1 }];
   for (const id of vars) if (id !== jid) soft.push({ id, x: start[id].x, y: start[id].y, w: 0.02 });
   const st = { ...start, [jid]: { x: target.x, y: target.y } };
@@ -10512,6 +10523,83 @@ const FAMOUS = {
       motors: [{ id: 'M1', joint: 'Q', link: 'L1', ratio: 1, phase: 0 }], drive: { reverse: false, limit: { on: true, min: -60, max: 60 } } });
   },
 };
+// ===== 10 cơ cấu kinh điển bổ sung (v2.2.0): tọa độ tính sẵn để khép kín ở tư thế thiết kế =====
+// hình hợp (union) trên khâu: điểm thế giới → hệ cục bộ của khâu (j0 → j1) ở tư thế thiết kế
+function linkPoly(id, lid, p0, p1, world) {
+  const f = frameOf({ joints: ['p', 'q'] }, { p: p0, q: p1 });
+  return { id, name: id, type: 'poly', link: lid, op: 'union', pts: world.map(w => { const l = toLocal(f, w); return { x: l.u, y: l.v }; }) };
+}
+const rectW = (x0, y0, x1, y1) => [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }];
+const lim = (min, max) => ({ reverse: false, limit: { on: true, min, max } });
+Object.assign(FAMOUS, {
+  // Richard Roberts (Anh, 1860): nền 2a, hai cần lắc bằng nhau b, thanh truyền a, tam giác cân BCP (BP = CP = b) → P chạy gần thẳng trên đường nền
+  roberts: J => { const h = Math.sqrt(25 * 25 - 10 * 10); return normalizeModel({
+    joints: [J('A', 0, 0, { fixed: true }), J('D', 40, 0, { fixed: true }), J('B', 10, h), J('C', 30, h), J('P', 20, 0, { trace: true })],
+    links: [lk2('L1', 'A', 'B', 5), lk2('L3', 'D', 'C', 5), { id: 'L2', name: 'L2', joints: ['B', 'C', 'P'], w: 5, layer: 1 }],
+    motors: [{ id: 'M1', joint: 'A', link: 'L1', ratio: 1, phase: Math.atan2(h, 10) }], drive: lim(-30, 14) }); },
+  // John Scott Russell (Scotland): OA = AB = AP, B trượt ngang → P chạy thẳng đứng TUYỆT ĐỐI, trung điểm E của AP vạch elip
+  scott: J => { const r = 20, a = 10 * D2R, A = { x: r * Math.cos(a), y: r * Math.sin(a) }; return normalizeModel({
+    joints: [J('O', 0, 0, { fixed: true }), J('A', A.x, A.y), J('B', 2 * A.x, 0, { slider: { ang: 0 } }), J('P', 0, 2 * A.y, { trace: true })],
+    links: [lk2('L1', 'O', 'A', 5, { layer: 1 }), { id: 'L2', name: 'L2', joints: ['B', 'P', 'A'], w: 5 }],
+    motors: [{ id: 'M1', joint: 'O', link: 'L1', ratio: 1, phase: a }], drive: lim(0, 70) }); },
+  // Oliver Evans (Mỹ, ~1800) "châu chấu": như Scott Russell (OA = AB = AP) nhưng B treo trên cần lắc dài thay con trượt → P gần thẳng đứng, chỉ toàn khớp xoay
+  evans: J => { const r = 20, a = 45 * D2R, A = { x: r * Math.cos(a), y: r * Math.sin(a) }, B = { x: 2 * A.x, y: 0 }, P = { x: 0, y: 2 * A.y };
+    return normalizeModel({
+      joints: [J('O', 0, 0, { fixed: true }), J('A', A.x, A.y), J('B', B.x, B.y), J('Q', 25, -80, { fixed: true }), J('P', P.x, P.y, { trace: true })],
+      links: [lk2('L1', 'O', 'A', 5, { layer: 1 }), { id: 'L2', name: 'L2', joints: ['B', 'P', 'A'], w: 5 }, lk2('L3', 'Q', 'B', 5, { layer: 2 })],
+      motors: [{ id: 'M1', joint: 'O', link: 'L1', ratio: 1, phase: a }], drive: lim(-35, 20) }); },
+  // Harry Hart (Anh, 1874): hình bình hành chéo (antiparallelogram), O–P–Q thẳng hàng, OP·OQ = const;
+  // P chạy trên đường tròn qua O (tay quay M) → Q chạy thẳng TUYỆT ĐỐI, chỉ 4 thanh + tay quay (Peaucellier cần 6)
+  hart: J => normalizeModel({
+    joints: [J('X1', -45, 0), J('X2', 45, 0), J('X3', 15, 30), J('X4', -15, 30), J('O', -30, 15, { fixed: true }), J('M', -22.5, 15, { fixed: true }), J('P', -15, 15), J('Q', 15, 15, { trace: true })],
+    links: [{ id: 'L1', name: 'L1', joints: ['X1', 'X4', 'O'], w: 4, layer: 1 }, { id: 'L2', name: 'L2', joints: ['X1', 'X3', 'P'], w: 4, layer: 2 }, { id: 'L3', name: 'L3', joints: ['X2', 'X4', 'Q'], w: 4, layer: 3 }, lk2('L4', 'X2', 'X3', 4, { layer: 4 }), lk2('TQ', 'M', 'P', 4, { layer: 5 })],
+    motors: [{ id: 'M1', joint: 'M', link: 'TQ', ratio: 1, phase: 0 }], drive: lim(-60, 60) }),
+  // Ách Scotland (Scotch yoke): chốt tay quay chạy trong rãnh đứng của khung ách trượt ngang → hành trình hình sin thuần
+  scotch: J => { const K1 = { x: 40, y: 0 }, K2 = { x: 70, y: 0 }; return normalizeModel({
+    joints: [J('O', 0, 0, { fixed: true }), J('A', 20, 0, { slot: 'S1' }), J('K1', K1.x, 0, { slider: { ang: 0 } }), J('K2', K2.x, 0, { slider: { ang: 0 }, trace: true })],
+    links: [lk2('L1', 'O', 'A', 5, { layer: 1 }), lk2('Y', 'K1', 'K2', 8, { layer: 2 })],
+    slots: [{ id: 'S1', name: 'R1', link: 'Y', a: { x: -20, y: -23 }, b: { x: -20, y: 23 }, w: 3.5 }],
+    shapes: [linkPoly('GY1', 'Y', K1, K2, rectW(13, -29, 27, 29)), linkPoly('GY2', 'Y', K1, K2, rectW(26, -4, 41, 4))],
+    motors: [{ id: 'M1', joint: 'O', link: 'L1', ratio: 1, phase: 0 }] }); },
+  // Joseph Whitworth (Anh): tâm cần rãnh Q nằm TRONG vòng tay quay → cần quay đủ vòng, nhanh không đều → hành trình về nhanh của máy bào
+  whitworth: J => {
+    const Q = { x: 0, y: 10 }, A = { x: 25, y: 0 }, dA = Math.hypot(A.x - Q.x, A.y - Q.y), ux = (A.x - Q.x) / dA, uy = (A.y - Q.y) / dA;
+    const R = { x: Q.x - 20 * ux, y: Q.y - 20 * uy }, S2 = { x: R.x + Math.sqrt(50 * 50 - (32 - R.y) ** 2), y: 32 };
+    return normalizeModel({
+      joints: [J('O', 0, 0, { fixed: true }), J('A', A.x, A.y, { slot: 'S1' }), J('Q', Q.x, Q.y, { fixed: true }), J('R', R.x, R.y), J('S', S2.x, S2.y, { slider: { ang: 0 }, trace: true })],
+      links: [lk2('L1', 'O', 'A', 5, { layer: 1 }), lk2('CR', 'Q', 'R', 7, { layer: 2 }), lk2('TT', 'R', 'S', 5, { layer: 3 })],
+      slots: [{ id: 'S1', name: 'R1', link: 'CR', a: { x: -36, y: 0 }, b: { x: -13, y: 0 }, w: 3.5 }],
+      shapes: [{ id: 'GC1', name: 'C1', type: 'poly', link: 'CR', op: 'union', pts: rectW(-40, -5, 0, 5) }],
+      motors: [{ id: 'M1', joint: 'O', link: 'L1', ratio: 1, phase: 0 }] });
+  },
+  // Christoph Scheiner (Đức, 1603): thước vẽ truyền (pantograph) tỉ lệ 2:1 — F đi đường nào thì P vẽ lại gấp đôi
+  pantograph: J => { const E = { x: 40, y: Math.sqrt(60 * 60 - 40 * 40) }; return normalizeModel({
+    joints: [J('O', 0, 0, { fixed: true }), J('E', E.x, E.y), J('D', E.x / 2, E.y / 2), J('G', (E.x + 80) / 2, E.y / 2), J('F', 40, 0, { trace: true }), J('P', 80, 0, { trace: true }), J('Q', 30, 0, { fixed: true })],
+    links: [{ id: 'L1', name: 'L1', joints: ['O', 'E', 'D'], w: 4, layer: 1 }, { id: 'L2', name: 'L2', joints: ['E', 'P', 'G'], w: 4, layer: 2 }, lk2('L3', 'D', 'F', 4, { layer: 3 }), lk2('L4', 'G', 'F', 4, { layer: 4 }), lk2('TQ', 'Q', 'F', 4, { layer: 5 })],
+    motors: [{ id: 'M1', joint: 'Q', link: 'TQ', ratio: 1, phase: 0 }] }); },
+  // Cơ cấu khuỷu (toggle / knuckle): QB và BC gần thẳng hàng → đầu ép C chậm lại, lực ép khuếch đại rất lớn ở cuối hành trình (máy dập, kẹp nhanh)
+  toggle: J => { const Q = { x: 0, y: 70 }, B = { x: -8, y: 70 - Math.sqrt(900 - 64) }, O = { x: -40, y: 62 }; return normalizeModel({
+    joints: [J('O', O.x, O.y, { fixed: true }), J('A', O.x + 10, O.y), J('Q', Q.x, Q.y, { fixed: true }), J('B', B.x, B.y), J('C', 0, B.y - Math.sqrt(900 - 64), { slider: { ang: Math.PI / 2 }, trace: true })],
+    links: [lk2('L1', 'O', 'A', 5, { layer: 1 }), lk2('L2', 'A', 'B', 5, { layer: 2 }), lk2('L3', 'Q', 'B', 6, { layer: 3 }), lk2('L4', 'B', 'C', 6, { layer: 4 })],
+    motors: [{ id: 'M1', joint: 'O', link: 'L1', ratio: 1, phase: 0 }] }); },
+  // Rudolph Ackermann (1817, Lankensperger): hình thang lái, đường kéo dài hai tay đòn gặp nhau ở tâm cầu sau → bánh trong đánh lái nhiều hơn bánh ngoài
+  ackermann: J => {
+    const K1 = { x: -40, y: 0 }, K2 = { x: 40, y: 0 }, C = { x: 0, y: -80 }, arm = K => { const dx = C.x - K.x, dy = C.y - K.y, d = Math.hypot(dx, dy); return { x: K.x + 15 * dx / d, y: K.y + 15 * dy / d }; };
+    const A1 = arm(K1), A2 = arm(K2);
+    return normalizeModel({
+      joints: [J('K1', K1.x, K1.y, { fixed: true }), J('K2', K2.x, K2.y, { fixed: true }), J('A1', A1.x, A1.y, { trace: true }), J('A2', A2.x, A2.y, { trace: true })],
+      links: [lk2('T1', 'K1', 'A1', 5, { layer: 1 }), lk2('T2', 'K2', 'A2', 5, { layer: 1 }), lk2('TR', 'A1', 'A2', 4, { layer: 2 })],
+      shapes: [linkPoly('W1', 'T1', K1, A1, rectW(-44, -13, -36, 13)), linkPoly('W2', 'T2', K2, A2, rectW(36, -13, 44, 13))],
+      motors: [{ id: 'M1', joint: 'K1', link: 'T1', ratio: 1, phase: Math.atan2(A1.y - K1.y, A1.x - K1.x) }], drive: lim(-20, 30) });
+  },
+  // Bàn nâng cắt kéo (scissor lift) 2 tầng: chân A cố định, chân B trượt, xi lanh đẩy chốt giữa → bàn D2–C2 lên thẳng đứng
+  scissor: J => normalizeModel({
+    joints: [J('A', 0, 0, { fixed: true }), J('B', 40, 0, { slider: { ang: 0 } }), J('E1', 20, 15), J('C1', 40, 30), J('D1', 0, 30), J('E2', 20, 45), J('C2', 40, 60, { slot: 'S1' }), J('D2', 0, 60, { trace: true }), J('T', 50, 60), J('F', 70, 0, { fixed: true })],
+    links: [{ id: 'B1', name: 'B1', joints: ['A', 'C1', 'E1'], w: 5, layer: 1 }, { id: 'B2', name: 'B2', joints: ['B', 'D1', 'E1'], w: 5, layer: 2 }, { id: 'B3', name: 'B3', joints: ['D1', 'C2', 'E2'], w: 5, layer: 1 }, { id: 'B4', name: 'B4', joints: ['C1', 'D2', 'E2'], w: 5, layer: 2 },
+      { id: 'BN', name: 'BN', joints: ['D2', 'T'], w: 7, layer: 3 }, { id: 'X1', name: 'X1', kind: 'cyl', cyl: { min: 40, max: 58 }, joints: ['F', 'E1'], w: 5, layer: 3 }],
+    slots: [{ id: 'S1', name: 'R1', link: 'BN', a: { x: 25, y: 0 }, b: { x: 49, y: 0 }, w: 3.5 }],
+    motors: [{ id: 'M1', cyl: 'X1', ratio: 1, phase: 0, phaseSign: 1 }] }),
+});
 // cơ cấu mống mắt (iris): vành dẫn V quay quanh O (motor, giới hạn −2° … +9°) có N rãnh hướng tâm;
 // mỗi cánh quay quanh chốt cố định Pi (bán kính RP), chốt Qi trên cánh (cách Pi một đoạn D vào trong) chạy trong rãnh của vành
 // → vành −2° … +9°: cánh xoay ≈ 50°, khẩu độ từ khép kín tới ≈ Ø66 mm. Mỗi cánh một lớp riêng (lá xếp chồng, không báo va chạm).
@@ -10550,6 +10638,16 @@ const PRESET_ICONS = {
   chebyshev: '<circle cx="14" cy="30" r="2.5"/><circle cx="58" cy="30" r="2.5"/><path d="M14 30L46 6M58 30L26 6M26 6H46"/><path d="M10 6H62" stroke-dasharray="2 2" opacity=".6"/>',
   hoeckens: '<circle cx="16" cy="28" r="2.5"/><circle cx="34" cy="28" r="2.5"/><path d="M16 28l8-4L46 6l8-4M34 28L42 10"/><path d="M40 4h22q6 6-4 10H44" stroke-dasharray="2 2" opacity=".7"/>',
   peaucellier: '<circle cx="8" cy="18" r="2.5"/><circle cx="20" cy="18" r="2"/><path d="M8 18L44 6M8 18L44 30M30 18L44 6L58 18L44 30Z M20 18L30 18"/><path d="M58 2V34" stroke-dasharray="2 2" opacity=".7"/>',
+  roberts: '<circle cx="12" cy="28" r="2.5"/><circle cx="60" cy="28" r="2.5"/><path d="M12 28L26 6L46 6L60 28M26 6L36 28L46 6"/><path d="M4 31H68" stroke-dasharray="2 2" opacity=".7"/>',
+  scott: '<circle cx="14" cy="28" r="2.5"/><path d="M14 28L30 17M44 28L14 4"/><rect x="38" y="24" width="12" height="7" rx="1"/><path d="M14 2V32" stroke-dasharray="2 2" opacity=".7"/><path d="M4 33h64"/>',
+  evans: '<circle cx="14" cy="28" r="2.5"/><circle cx="48" cy="32" r="2.5"/><path d="M14 28L30 17M44 26L14 4M48 32L44 26"/><path d="M14 2V32" stroke-dasharray="2 2" opacity=".7"/>',
+  hart: '<circle cx="22" cy="17" r="2.5"/><circle cx="29" cy="17" r="2"/><path d="M8 30L28 4M28 4L64 30M64 30L44 4M44 4L8 30M29 17L36 17"/><path d="M50 2V32" stroke-dasharray="2 2" opacity=".7"/>',
+  scotch: '<circle cx="14" cy="17" r="2.5"/><path d="M14 17L24 9"/><rect x="20" y="2" width="8" height="30" rx="2"/><path d="M28 17H64"/><rect x="50" y="13" width="12" height="8" rx="1"/>',
+  whitworth: '<circle cx="18" cy="22" r="2.5"/><circle cx="18" cy="16" r="2"/><path d="M18 22L30 26M8 4L36 32"/><path d="M8 4L52 6"/><rect x="48" y="2" width="12" height="8" rx="1"/><path d="M4 12h64" stroke-dasharray="2 2" opacity=".5"/>',
+  pantograph: '<circle cx="6" cy="30" r="2.5"/><path d="M6 30L30 4L56 30M18 17L30 30L42 17"/><circle cx="30" cy="30" r="5" stroke-dasharray="2 2" opacity=".7"/><circle cx="56" cy="30" r="2"/>',
+  toggle: '<circle cx="12" cy="10" r="2.5"/><circle cx="46" cy="3" r="2.5"/><path d="M12 10L18 12L40 17L46 3M40 17L46 26"/><rect x="38" y="25" width="16" height="7" rx="1"/><path d="M30 33h32"/>',
+  ackermann: '<circle cx="14" cy="10" r="2.5"/><circle cx="58" cy="10" r="2.5"/><path d="M14 10L20 18L52 18L58 10"/><rect x="10" y="2" width="8" height="16" rx="2"/><rect x="54" y="2" width="8" height="16" rx="2"/><path d="M20 18L36 32L52 18" stroke-dasharray="2 2" opacity=".6"/>',
+  scissor: '<rect x="14" y="2" width="44" height="5" rx="1"/><path d="M22 7L50 19L22 31M50 7L22 19L50 31"/><circle cx="22" cy="31" r="2.5"/><path d="M10 33h52"/>',
   iris: '<circle cx="36" cy="17" r="15"/><path d="M36 2Q44 10 42 17M49 9.5Q48 21 42 17M49 24.5Q38 29 42 17M36 32Q28 24 30 17M23 24.5Q24 13 30 17M23 9.5Q34 5 30 17"/><path d="M36 13.5L39 15.2V18.8L36 20.5L33 18.8V15.2Z"/>',
 };
 function renderPresets() {
@@ -10721,7 +10819,7 @@ function loadModel(m, view, resetHistory = false) {
 }
 
 // ===== File dự án .xcc =====
-const XCC_FORMAT = 'XCC', XCC_VERSION = 5, APP_VERSION = '2.1.1'; // APP_VERSION: phiên bản app (hiện trên thanh tiêu đề, ghi vào .xcc)
+const XCC_FORMAT = 'XCC', XCC_VERSION = 5, APP_VERSION = '2.2.0'; // APP_VERSION: phiên bản app (hiện trên thanh tiêu đề, ghi vào .xcc)
 { const v = document.getElementById('appVer'); if (v) v.textContent = 'v' + APP_VERSION; }
 let dirty = false;
 function markDirty() { dirty = true; document.getElementById('dirty').hidden = false; }

@@ -146,8 +146,16 @@ function compile(model, opts = {}) {
       for (const k of L.joints.slice(2)) if (!(fixed.has(a) && fixed.has(b) && fixed.has(k))) cons.push({ t: 'rl', a: k, f0: a, f1: b, sa: toLocal(fD, D[k]), link: L.id });
       continue;
     }
+    // khâu thường ≥ 3 khớp: khớp gần THẲNG HÀNG với (j0, j1) (vd. điểm giữa thanh — Watt, Hart, pantograph) → tam giác suy biến,
+    // 2 ràng buộc khoảng cách để điểm trôi ngang ~√ε (Hart lệch 0.2 mm) → gắn cứng 'rl' trong khung (j0, j1) như part
+    const nearLine = new Set();
+    if (!isCyl(L) && L.joints.length >= 3) {
+      const [a, b] = L.joints, fD = frameOf(L, D), base = Math.hypot(D[b].x - D[a].x, D[b].y - D[a].y);
+      for (const k of L.joints.slice(2)) { const l = toLocal(fD, D[k]); if (Math.abs(l.v) < Math.max(0.05 * base, 0.5)) { nearLine.add(k); if (!(fixed.has(a) && fixed.has(b) && fixed.has(k))) cons.push({ t: 'rl', a: k, f0: a, f1: b, sa: l, link: L.id, near: true }); } }
+    }
     for (const [a, b] of rigidPairs(L)) {
       if (fixed.has(a) && fixed.has(b)) continue;
+      if (nearLine.has(b)) continue;
       cons.push({ t: 'd', a, b, L: Math.hypot(D[b].x - D[a].x, D[b].y - D[a].y), link: L.id });
     }
   }
